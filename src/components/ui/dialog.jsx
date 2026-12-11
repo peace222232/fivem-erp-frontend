@@ -20,15 +20,21 @@ export function Dialog({ open, onClose, title, description, children, footer, cl
   if (!open) return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto p-4 sm:items-center">
-      <div className="fixed inset-0 bg-slate-900/50" onClick={onClose} aria-hidden="true" />
+    // The overlay itself never scrolls: the dialog is capped at the screen height and only its
+    // body scrolls, so the title and the footer buttons always stay visible (a centred, scrolling
+    // overlay hid the top of tall forms and left repaint ghosts of the page behind in Chrome).
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4">
+      <div className="absolute inset-0 bg-slate-900/50" onClick={onClose} aria-hidden="true" />
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="dialog-title"
-        className={cn('relative z-10 my-8 w-full max-w-lg rounded-lg bg-white shadow-xl', className)}
+        className={cn(
+          'relative z-10 flex max-h-full w-full max-w-lg flex-col overflow-hidden rounded-lg bg-white shadow-xl',
+          className
+        )}
       >
-        <div className="flex items-start justify-between border-b px-5 py-4">
+        <div className="flex shrink-0 items-start justify-between border-b px-5 py-4">
           <div>
             <h2 id="dialog-title" className="text-lg font-semibold">{title}</h2>
             {description && <p className="mt-0.5 text-sm text-muted-foreground">{description}</p>}
@@ -37,8 +43,8 @@ export function Dialog({ open, onClose, title, description, children, footer, cl
             <X className="h-4 w-4" />
           </Button>
         </div>
-        <div className="px-5 py-4">{children}</div>
-        {footer && <div className="flex justify-end gap-2 border-t bg-slate-50 px-5 py-3">{footer}</div>}
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4">{children}</div>
+        {footer && <div className="flex shrink-0 justify-end gap-2 border-t bg-slate-50 px-5 py-3">{footer}</div>}
       </div>
     </div>,
     document.body
