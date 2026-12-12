@@ -1,4 +1,4 @@
-// Container Release Order (CRO) PDF, laid out like the Sky Bliss sample CRO.
+// Container Release Order (CRO) PDF for FIVEM SHIPPING, laid out like the sample CRO the layout was copied from.
 // Made in the browser and downloaded straight to the PC; nothing is uploaded or stored.
 // The PDF library is loaded only when a user clicks PDF, so it does not slow down the first page load.
 import http from '@/api/http';
@@ -7,34 +7,33 @@ import logoUrl from '@/assets/cro-logo.png';
 
 /* =====================================================================================
  * LETTERHEAD AND FIXED TEXT
- * For now this is a copy of the Sky Bliss sample CRO, as agreed.
- * To change to FIVEM SHIPPING later, edit only this block and replace src/assets/cro-logo.png.
+ * To change any company detail, edit only this block (and src/assets/cro-logo.png for the logo).
  * ===================================================================================== */
 export const CRO_COMPANY = {
-  name: 'SKY BLISS SHIPPING AGENCY PVT. LTD.',
+  name: 'FIVEM SHIPPING AGENCY PVT. LTD.',
   addressLines: [
-    '5TH FLOOR, AGGARWAL TRADE CENTRE,B - WING,PLOT NO - 62,SECTOR',
-    '-11,CBD BELAPUR,NAVI MUMBAI-400614',
-    'PAN: ABJCS3881N | GSTIN: 27ABJCS3881N1ZJ | CIN :',
-    'U63030MH2022PTC390406',
-    'Tel: +918928496142 / 9819028295 | Email: account.mum@skyblissindia.com',
+    '7TH FLOOR, SUPREME CULTURAL CENTRE,A- WING,PLOT NO - 71,SECTOR',
+    '-23,KHARGHAR ,NAVI MUMBAI-410210',
+    'PAN: ATPCS5644M | GSTIN: 65VHTUE5441H1CL | CIN :',
+    'D46805MH2018YEW678936',
+    'Tel: +919456313452 / 9753257465 | Email: support.sm@fivemindia.com',
   ],
   // Printed after "Line :" on every CRO.
-  lineName: 'SKY BLISS SHIPPING AGENCY PVT. LTD.',
+  lineName: 'FIVEM SHIPPING AGENCY PVT. LTD.',
 };
 
 export const CRO_SURVEYOR = {
-  name: 'M/S UNITED LOGISTICS',
-  address: '306 D WING, 3RD FLOOR, RELIANCE BUILDING OPP JNPT INDIA',
-  phone: 'MR ANWAR +91 9819187746',
-  email: 'anwar@united-groups.com /unilog2000@gmail.com / operations@united-groups.com',
+  name: 'M/S MERCY LOGISTICS',
+  address: '401 E WING, 2ND FLOOR, DAFFODILS BUILDING OPP CRUDE INDIA',
+  phone: 'MR RAJ +91 9876546531',
+  email: 'raj@mercylogistics.com /mercylogistics@gmail.com / operations@mercylogistics.com',
 };
 
 export const CRO_LINE_CODES = [
-  ['BMCT', 'SKY'],
-  ['NSFT', 'SKY'],
-  ['NSICT', 'SKY'],
-  ['NSIGT', 'SKY'],
+  ['BMCT', 'FIM'],
+  ['NSFT', 'FIM'],
+  ['NSICT', 'FIM'],
+  ['NSIGT', 'FIM'],
   ['NSDT', 'SBS'],
   ['GTI', 'SBS'],
 ];
@@ -206,7 +205,14 @@ function drawPage1(doc, f, logo) {
   doc.setLineWidth(LINE_W);
 
   // Letterhead
-  if (logo) doc.addImage(logo, 'PNG', 24.75, 19.5, 100, 75);
+  if (logo) {
+    // Fit the logo, keeping its shape, inside a 100 x 75 space and centre it there.
+    const { width, height } = doc.getImageProperties(logo);
+    const k = Math.min(100 / width, 75 / height);
+    const w = width * k;
+    const h = height * k;
+    doc.addImage(logo, 'PNG', 24.75 + (100 - w) / 2, 19.5 + (75 - h) / 2, w, h);
+  }
   text(doc, CRO_COMPANY.name, 146.25, 33.4, 16.5, 'bold');
   CRO_COMPANY.addressLines.forEach((s, i) => fitText(doc, s, 146.25, 50.6 + i * 9.92, RIGHT - 150, 8.2));
 
