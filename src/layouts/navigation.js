@@ -1,5 +1,5 @@
 import {
-  LayoutDashboard, Database, Users, UserCheck, Ship, CalendarCheck, FileText, FileSpreadsheet, Receipt, IdCard,
+  LayoutDashboard, Database, Users, UserCheck, Ship, BadgeIndianRupee, CalendarCheck, FileText, FileSpreadsheet, Receipt, IdCard,
 } from 'lucide-react';
 
 export const NAV = [
@@ -11,6 +11,7 @@ export const NAV = [
       { label: 'Client Master', to: '/masters/clients', icon: Users },
       { label: 'Consignee Master', to: '/masters/consignees', icon: UserCheck },
       { label: 'Vessel Master', to: '/masters/vessels', icon: Ship },
+      { label: 'Sales & Pricing Master', to: '/masters/sales-pricing', icon: BadgeIndianRupee },
     ],
   },
   { label: 'Bookings', to: '/bookings', icon: CalendarCheck },
