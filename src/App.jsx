@@ -8,6 +8,8 @@ import ClientMaster from './pages/masters/ClientMaster';
 import ConsigneeMaster from './pages/masters/ConsigneeMaster';
 import VesselMaster from './pages/masters/VesselMaster';
 import SalesPricingMaster from './pages/masters/SalesPricingMaster';
+import PortMaster from './pages/masters/PortMaster';
+import AgentMaster from './pages/masters/AgentMaster';
 
 export default function App() {
   return (
@@ -21,6 +23,8 @@ export default function App() {
           <Route path="/masters/consignees" element={<ConsigneeMaster />} />
           <Route path="/masters/vessels" element={<VesselMaster />} />
           <Route path="/masters/sales-pricing" element={<SalesPricingMaster />} />
+          <Route path="/masters/ports" element={<PortMaster />} />
+          <Route path="/masters/agents" element={<AgentMaster />} />
           <Route path="/bookings" element={<ComingSoon title="Bookings" />} />
           <Route path="/bill-of-lading" element={<ComingSoon title="Bill of Lading" />} />
           <Route path="/quotations" element={<ComingSoon title="Quotations" />} />
