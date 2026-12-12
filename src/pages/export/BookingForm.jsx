@@ -73,6 +73,7 @@ export default function BookingForm() {
   const [lineBase, setLineBase] = useState(null);
   const [lineIndex, setLineIndex] = useState(-1);
   const [lineErrors, setLineErrors] = useState({});
+  const [depotOut, setDepotOut] = useState({});
 
   const [leaveTo, setLeaveTo] = useState(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -96,6 +97,7 @@ export default function BookingForm() {
         if (!alive) return;
         setOptions(opt.data);
         const f = booking ? bookingToForm(booking.data) : newBooking();
+        setDepotOut(booking?.data.depotOut || {});
         setForm(f);
         setSaved(f);
         if (f.doNo) startLine(newLine(f.bookingDate));
@@ -143,8 +145,37 @@ export default function BookingForm() {
       allAgents: options.agents.map((a) => ({ value: a._id, label: a.agentName, hint: a.agentCode })),
       vessels: options.vessels.map((v) => ({ value: v._id, label: v.vesselName, hint: v.vesselCode })),
       vesselName: new Map(options.vessels.map((v) => [v._id, v.vesselName])),
+      carriers: options.carriers.map((c) => ({ value: c._id, label: c.name, hint: c.carrierCode })),
+      carrierCode: new Map(options.carriers.map((c) => [c._id, c.carrierCode])),
+      depots: options.depots,
+      depotName: new Map(options.depots.map((d) => [d._id, d.name])),
+      // "depotId|20|GP" → number of Available containers
+      stock: new Map(options.stock.map((s) => [`${s.depot}|${s.size}|${s.type}`, s.n])),
+      portName: new Map(options.ports.map((p) => [p._id, p.name])),
     };
   }, [options]);
+
+  /* ----- depot choices for the line being edited ----- */
+  const pol = form.portOfLoading.place;
+  const lineOut = (l) => (l?._id && depotOut[l._id]) || 0;
+  const depotChoice = useMemo(() => {
+    if (!lists || !line) return { options: [], emptyText: '', warning: '' };
+    const polName = lists.portName.get(pol) || 'the Port of Loading';
+    const kind = `${line.size}${line.containerType}`;
+    const count = (depotId) => lists.stock.get(`${depotId}|${line.size}|${line.containerType}`) || 0;
+    const opts = lists.depots
+      .filter((d) => d.location === pol && (d._id === line.depotId || (line.containerType && count(d._id) > 0)))
+      .map((d) => ({ value: d._id, label: d.name, hint: `${count(d._id)} available` }));
+    const emptyText = !line.containerType
+      ? 'Choose the container Type first'
+      : `No depot at ${polName} has available ${kind} containers. Add them in Container Master.`;
+    let warning = '';
+    const need = Number(line.quantity) - lineOut(line);
+    if (line.depotId && line.containerType && need > 0 && count(line.depotId) < need) {
+      warning = `Only ${count(line.depotId)} ${kind} available at ${lists.depotName.get(line.depotId) || 'this depot'}; this line still needs ${need}.`;
+    }
+    return { options: opts, emptyText, warning };
+  }, [lists, line, pol, depotOut]);
 
   /* ----- field setters ----- */
   // Changing a field clears its message.
@@ -157,6 +188,17 @@ export default function BookingForm() {
 
   // Picking a place limits its agent list; a place with only one agent gets it automatically.
   const setPlace = (key, place) => {
+    if (key === 'portOfLoading' && place !== form.portOfLoading.place) {
+      const busy = form.lines.findIndex((l) => lineOut(l) > 0);
+      if (busy >= 0) {
+        toast.error(`Line ${busy + 1} has containers out of the depot. Put them back in Container Depot Out before changing the Port of Loading.`);
+        return;
+      }
+      const atOld = form.lines.some((l) => l.depotId) || line?.depotId;
+      setForm((f) => ({ ...f, lines: f.lines.map((l) => ({ ...l, depotId: '' })) }));
+      if (line?.depotId) setLine((l) => ({ ...l, depotId: '' }));
+      if (atOld) toast.success('Depots cleared: choose depots at the new Port of Loading for each line.');
+    }
     clearError(key);
     setForm((f) => {
       const agents = (place && lists.agentsByPort.get(place)) || [];
@@ -201,6 +243,11 @@ export default function BookingForm() {
   /* ----- container lines ----- */
   const insertLine = () => {
     const e = validateLine(line);
+    if (line.depotId) {
+      const d = lists.depots.find((x) => x._id === line.depotId);
+      if (!d) e.depotId = 'This depot no longer exists';
+      else if (d.location !== pol) e.depotId = 'This depot is not at the Port of Loading';
+    }
     setLineErrors(e);
     if (Object.keys(e).length) {
       toast.error('Check the highlighted fields in Vessel Details');
@@ -226,6 +273,11 @@ export default function BookingForm() {
   const editLine = (i) => startLine({ ...form.lines[i] }, i);
   const cancelLine = () => startLine(lineIndex >= 0 ? nextDraft(form.lines[lineIndex]) : newLine(form.bookingDate));
   const removeLine = (i) => {
+    const n = lineOut(form.lines[i]);
+    if (n) {
+      toast.error(`Line ${i + 1} has ${n} container(s) out of the depot. Put them back in Container Depot Out first.`);
+      return;
+    }
     setForm((f) => ({ ...f, lines: f.lines.filter((_, j) => j !== i) }));
     if (lineIndex === i) startLine(newLine(form.bookingDate));
     else if (lineIndex > i) setLineIndex(lineIndex - 1);
@@ -470,7 +522,18 @@ export default function BookingForm() {
                   {lineIndex >= 0 ? `Editing line ${lineIndex + 1}` : 'New container line'}
                 </h4>
               </div>
-              <ContainerLineEditor line={line} onChange={changeLine} errors={lineErrors} vesselOptions={lists.vessels} />
+              <ContainerLineEditor
+                line={line}
+                onChange={changeLine}
+                errors={lineErrors}
+                vesselOptions={lists.vessels}
+                carrierOptions={lists.carriers}
+                depotOptions={depotChoice.options}
+                depotEmptyText={depotChoice.emptyText}
+                depotWarning={depotChoice.warning}
+                polChosen={Boolean(pol)}
+                outCount={lineOut(line)}
+              />
               <div className="mt-4 flex flex-wrap gap-2">
                 <Button onClick={insertLine}>
                   {lineIndex >= 0 ? <><Pencil className="h-4 w-4" /> UPDATE LINE</> : <><Plus className="h-4 w-4" /> INSERT</>}
@@ -489,6 +552,7 @@ export default function BookingForm() {
                   <TH className="w-10">#</TH>
                   <TH>Vessel / Voyage</TH>
                   <TH>Containers</TH>
+                  <TH>Carrier / Depot</TH>
                   <TH>Status</TH>
                   <TH>Commodity</TH>
                   <TH>ETD</TH>
@@ -505,7 +569,18 @@ export default function BookingForm() {
                       <div className="font-medium">{lists.vesselName.get(l.vessel) || 'Vessel not in master'}</div>
                       <div className="text-xs text-muted-foreground">{l.voyage}</div>
                     </TD>
-                    <TD className="whitespace-nowrap">{l.quantity} × {l.size}{l.containerType}</TD>
+                    <TD className="whitespace-nowrap">
+                      {l.quantity} × {l.size}{l.containerType}
+                      {lineOut(l) > 0 && (
+                        <div className="text-xs text-amber-700">{lineOut(l)} out of depot</div>
+                      )}
+                    </TD>
+                    <TD className="min-w-[10rem] whitespace-normal text-xs">
+                      <div>{l.carrierId ? lists.carrierCode.get(l.carrierId) || 'Carrier not in master' : l.carrier || '—'}</div>
+                      <div className="text-muted-foreground">
+                        {l.depotId ? lists.depotName.get(l.depotId) || 'Depot not in master' : l.depot || '—'}
+                      </div>
+                    </TD>
                     <TD>{l.containerStatus}</TD>
                     <TD>
                       {l.commodity}
@@ -530,7 +605,7 @@ export default function BookingForm() {
                 ))}
                 {form.lines.length === 0 && (
                   <tr>
-                    <td colSpan={9} className="py-6 text-center text-sm text-muted-foreground">No container lines yet.</td>
+                    <td colSpan={10} className="py-6 text-center text-sm text-muted-foreground">No container lines yet.</td>
                   </tr>
                 )}
               </TBody>

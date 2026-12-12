@@ -6,7 +6,7 @@ import { PAGE_SIZE } from '@/hooks/useMasterList';
 
 /**
  * Header bar (title, search, optional extra actions, ADD NEW) + table area + pagination,
- * shared by every master.
+ * shared by every master. Leave onAdd out to hide ADD NEW (e.g. masters only Admin can change).
  */
 export default function MasterShell({ title, list, onAdd, searchPlaceholder, actions, children }) {
   const { search, setSearch, page, setPage, total, pages, loading, error } = list;
@@ -32,10 +32,12 @@ export default function MasterShell({ title, list, onAdd, searchPlaceholder, act
             />
           </div>
           {actions}
-          <Button onClick={onAdd}>
-            <Plus className="h-4 w-4" />
-            ADD NEW
-          </Button>
+          {onAdd && (
+            <Button onClick={onAdd}>
+              <Plus className="h-4 w-4" />
+              ADD NEW
+            </Button>
+          )}
         </div>
       </div>
 

@@ -38,9 +38,9 @@ export function exportBookings(bookings) {
           fmtDate(l.eta), fmtDate(l.etd), fmtDate(l.ita),
           fmtDate(l.cutOffDate), l.cutOffTime, fmtDate(l.docCutDate), l.docCutTime,
           fmtDate(l.siCutDate), l.siCutTime, fmtDate(l.loadlistCutDate), l.loadlistCutTime,
-          l.carrier, num(l.quantity), l.size, l.containerType, l.containerStatus, num(l.noOfBl), l.currency,
+          l.carrierId ? `${l.carrierId.carrierCode} – ${l.carrierId.name}` : l.carrier, num(l.quantity), l.size, l.containerType, l.containerStatus, num(l.noOfBl), l.currency,
           num(l.freightPerCont), num(l.weightPerCont), num(l.salesDiscount), l.commodity, l.imoClass, l.unNo,
-          l.commodityDescription, l.depot, l.saCode, l.shipId, l.scnCode, l.portDoNo, l.shipperName,
+          l.commodityDescription, l.depotId?.name || l.depot, l.saCode, l.shipId, l.scnCode, l.portDoNo, l.shipperName,
           l.feederVessel, l.feederVoyage, fmtDate(l.feederEtd), l.containerLine, l.remarks,
         ]
         : Array(42).fill('');

@@ -92,10 +92,10 @@ export function newLine(bookingDate) {
     docCutDate: d, docCutTime: DEFAULT_CUT_OFF_TIME,
     siCutDate: d, siCutTime: DEFAULT_CUT_OFF_TIME,
     loadlistCutDate: d, loadlistCutTime: DEFAULT_CUT_OFF_TIME,
-    carrier: '', quantity: '', size: '20', containerType: '', containerStatus: 'FCL', noOfBl: '',
+    carrierId: '', carrier: '', quantity: '', size: '20', containerType: '', containerStatus: 'FCL', noOfBl: '',
     currency: '$', freightPerCont: '', weightPerCont: '', salesDiscount: '',
     commodity: 'General', imoClass: '', unNo: '', commodityDescription: '',
-    depot: '', saCode: '', shipId: '', scnCode: '', portDoNo: '', shipperName: '',
+    depotId: '', depot: '', saCode: '', shipId: '', scnCode: '', portDoNo: '', shipperName: '',
     feederVessel: '', feederVoyage: '', feederEtd: '', containerLine: BL_PREFIX_LINE, remarks: '',
   };
 }
@@ -118,7 +118,13 @@ export function bookingToForm(b) {
   form.refNo = b.refNo || '';
   form.doNo = b.doNo || '';
   form.lines = (b.lines || []).map((l) => {
-    const line = { ...newLine(), ...l, vessel: l.vessel ? String(l.vessel) : '' };
+    const line = {
+      ...newLine(),
+      ...l,
+      vessel: l.vessel ? String(l.vessel) : '',
+      carrierId: l.carrierId ? String(l.carrierId) : '',
+      depotId: l.depotId ? String(l.depotId) : '',
+    };
     for (const k of LINE_DATE_KEYS) line[k] = toInputDate(l[k]);
     for (const k of ['quantity', 'noOfBl', 'freightPerCont', 'weightPerCont', 'salesDiscount']) line[k] = numOrBlank(l[k]);
     return line;

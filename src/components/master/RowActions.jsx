@@ -4,9 +4,11 @@ import { Button } from '@/components/ui/button';
 export default function RowActions({ onEdit, onDelete, onReset }) {
   return (
     <div className="flex items-center gap-1">
-      <Button variant="ghost" size="icon" onClick={onEdit} title="Edit" aria-label="Edit">
-        <Pencil className="h-4 w-4 text-sky-700" />
-      </Button>
+      {onEdit && (
+        <Button variant="ghost" size="icon" onClick={onEdit} title="Edit" aria-label="Edit">
+          <Pencil className="h-4 w-4 text-sky-700" />
+        </Button>
+      )}
       {onReset && (
         <Button variant="ghost" size="icon" onClick={onReset} title="Reset portal password" aria-label="Reset portal password">
           <KeyRound className="h-4 w-4 text-amber-600" />

@@ -10,8 +10,12 @@ import VesselMaster from './pages/masters/VesselMaster';
 import SalesPricingMaster from './pages/masters/SalesPricingMaster';
 import PortMaster from './pages/masters/PortMaster';
 import AgentMaster from './pages/masters/AgentMaster';
+import CarrierMaster from './pages/masters/CarrierMaster';
+import DepotMaster from './pages/masters/DepotMaster';
+import ContainerMaster from './pages/masters/ContainerMaster';
 import BookingSearch from './pages/export/BookingSearch';
 import BookingForm from './pages/export/BookingForm';
+import ContainerDepotOut from './pages/export/ContainerDepotOut';
 
 // A fresh form each time the page is opened (ADD NEW BOOKING while already on a new booking resets it).
 function BookingFormPage() {
@@ -33,10 +37,14 @@ export default function App() {
           <Route path="/masters/sales-pricing" element={<SalesPricingMaster />} />
           <Route path="/masters/ports" element={<PortMaster />} />
           <Route path="/masters/agents" element={<AgentMaster />} />
+          <Route path="/masters/carriers" element={<CarrierMaster />} />
+          <Route path="/masters/depots" element={<DepotMaster />} />
+          <Route path="/masters/containers" element={<ContainerMaster />} />
           <Route path="/export" element={<Navigate to="/export/booking-shipment" replace />} />
           <Route path="/export/booking-shipment" element={<BookingSearch />} />
           <Route path="/export/booking-shipment/new" element={<BookingFormPage />} />
           <Route path="/export/booking-shipment/:id" element={<BookingFormPage />} />
+          <Route path="/export/container-depot-out" element={<ContainerDepotOut />} />
           <Route path="/bookings" element={<Navigate to="/export/booking-shipment" replace />} />
           <Route path="/bill-of-lading" element={<ComingSoon title="Bill of Lading" />} />
           <Route path="/quotations" element={<ComingSoon title="Quotations" />} />

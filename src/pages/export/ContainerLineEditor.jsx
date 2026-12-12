@@ -22,11 +22,23 @@ function DateTime({ label, id, date, time, onDate, onTime, error }) {
   );
 }
 
-/** The Vessel Details panel: one container line being added or edited. */
-export default function ContainerLineEditor({ line, onChange, errors, vesselOptions }) {
+/** "Typed before: …" note for lines saved before Carrier / Depot Master existed. */
+const OldText = ({ text }) =>
+  text ? <p className="text-xs text-amber-700">Typed before: “{text}”. Choose it from the list.</p> : null;
+
+/**
+ * The Vessel Details panel: one container line being added or edited.
+ * depotOptions are the depots at the Port of Loading with available containers of this size and type.
+ * outCount = containers already out of the depot for this line; then size, type and depot are locked.
+ */
+export default function ContainerLineEditor({
+  line, onChange, errors, vesselOptions, carrierOptions, depotOptions, depotEmptyText, depotWarning, polChosen, outCount = 0,
+}) {
   const set = (k) => (e) => onChange({ ...line, [k]: e.target.value });
   const err = (k) => errors[k];
   const hazardous = line.commodity === 'Hazardous';
+  const locked = outCount > 0;
+  const lockNote = locked ? `${outCount} container(s) are out of the depot for this line` : undefined;
 
   return (
     <div className="space-y-5">
@@ -51,8 +63,16 @@ export default function ContainerLineEditor({ line, onChange, errors, vesselOpti
         <FormField label="Line Code" htmlFor="lnLineCode">
           <Input id="lnLineCode" value={line.lineCode} onChange={set('lineCode')} maxLength={30} />
         </FormField>
-        <FormField label="Carrier" htmlFor="lnCarrier">
-          <Input id="lnCarrier" value={line.carrier} onChange={set('carrier')} maxLength={80} />
+        <FormField label="Carrier" htmlFor="lnCarrier" className="col-span-2">
+          <SearchSelect
+            id="lnCarrier"
+            value={line.carrierId}
+            onChange={(carrierId) => onChange({ ...line, carrierId })}
+            options={carrierOptions}
+            placeholder="Choose the vessel operator…"
+            emptyText="No carrier found. An Admin adds carriers in Carrier Master."
+          />
+          {!line.carrierId && <OldText text={line.carrier} />}
         </FormField>
         <FormField label="Via No" htmlFor="lnVia">
           <Input id="lnVia" value={line.viaNo} onChange={set('viaNo')} maxLength={30} />
@@ -88,12 +108,12 @@ export default function ContainerLineEditor({ line, onChange, errors, vesselOpti
           <Input id="lnQty" type="number" min="1" step="1" inputMode="numeric" value={line.quantity} onChange={set('quantity')} />
         </FormField>
         <FormField label="Size" htmlFor="lnSize" required error={err('size')}>
-          <Select id="lnSize" value={line.size} onChange={set('size')}>
+          <Select id="lnSize" value={line.size} onChange={set('size')} disabled={locked} title={lockNote}>
             {SIZES.map((s) => <option key={s} value={s}>{s}</option>)}
           </Select>
         </FormField>
         <FormField label="Type" htmlFor="lnType" required error={err('containerType')}>
-          <Select id="lnType" value={line.containerType} onChange={set('containerType')}>
+          <Select id="lnType" value={line.containerType} onChange={set('containerType')} disabled={locked} title={lockNote}>
             <option value="">Select…</option>
             {CONTAINER_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
           </Select>
@@ -107,7 +127,22 @@ export default function ContainerLineEditor({ line, onChange, errors, vesselOpti
           <Input id="lnBl" type="number" min="0" step="1" inputMode="numeric" value={line.noOfBl} onChange={set('noOfBl')} />
         </FormField>
         <FormField label="Container Line" htmlFor="lnContLine">
-          <Input id="lnContLine" value={line.containerLine} onChange={set('containerLine')} maxLength={80} />
+          <Input id="lnContLine" value={line.containerLine} disabled />
+        </FormField>
+        <FormField label="Depot" htmlFor="lnDepot" className="col-span-2 xl:col-span-3" error={err('depotId')}
+          hint={locked ? lockNote : polChosen ? 'Depots at the Port of Loading with available containers of this size and type' : undefined}>
+          <SearchSelect
+            id="lnDepot"
+            value={line.depotId}
+            onChange={(depotId) => onChange({ ...line, depotId })}
+            options={depotOptions}
+            disabled={!polChosen || locked}
+            placeholder={polChosen ? 'Choose the depot…' : 'Choose the Port of Loading first'}
+            emptyText={depotEmptyText}
+            invalid={Boolean(err('depotId'))}
+          />
+          {!line.depotId && <OldText text={line.depot} />}
+          {depotWarning && <p className="text-xs font-medium text-amber-700">{depotWarning}</p>}
         </FormField>
       </Group>
 
@@ -148,9 +183,6 @@ export default function ContainerLineEditor({ line, onChange, errors, vesselOpti
       </Group>
 
       <Group title="Other details">
-        <FormField label="Depot" htmlFor="lnDepot" className="col-span-2">
-          <Input id="lnDepot" value={line.depot} onChange={set('depot')} maxLength={100} />
-        </FormField>
         <FormField label="S.A. Code" htmlFor="lnSa">
           <Input id="lnSa" value={line.saCode} onChange={set('saCode')} maxLength={30} />
         </FormField>
@@ -175,7 +207,7 @@ export default function ContainerLineEditor({ line, onChange, errors, vesselOpti
         <FormField label="Feeder ETD" htmlFor="lnFeederEtd" error={err('feederEtd')}>
           <Input id="lnFeederEtd" type="date" value={line.feederEtd} onChange={set('feederEtd')} />
         </FormField>
-        <div className="hidden xl:block" />
+        <div className="hidden xl:col-span-3 xl:block" />
         <FormField label="Remarks" htmlFor="lnRemarks" className="col-span-2 md:col-span-3 xl:col-span-6">
           <Input id="lnRemarks" value={line.remarks} onChange={set('remarks')} maxLength={300} />
         </FormField>
