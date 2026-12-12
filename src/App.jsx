@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import ProtectedRoute from './components/ProtectedRoute';
 import MainLayout from './layouts/MainLayout';
 import Login from './pages/Login';
@@ -10,6 +10,14 @@ import VesselMaster from './pages/masters/VesselMaster';
 import SalesPricingMaster from './pages/masters/SalesPricingMaster';
 import PortMaster from './pages/masters/PortMaster';
 import AgentMaster from './pages/masters/AgentMaster';
+import BookingSearch from './pages/export/BookingSearch';
+import BookingForm from './pages/export/BookingForm';
+
+// A fresh form each time the page is opened (ADD NEW BOOKING while already on a new booking resets it).
+function BookingFormPage() {
+  const { key } = useLocation();
+  return <BookingForm key={key} />;
+}
 
 export default function App() {
   return (
@@ -25,7 +33,11 @@ export default function App() {
           <Route path="/masters/sales-pricing" element={<SalesPricingMaster />} />
           <Route path="/masters/ports" element={<PortMaster />} />
           <Route path="/masters/agents" element={<AgentMaster />} />
-          <Route path="/bookings" element={<ComingSoon title="Bookings" />} />
+          <Route path="/export" element={<Navigate to="/export/booking-shipment" replace />} />
+          <Route path="/export/booking-shipment" element={<BookingSearch />} />
+          <Route path="/export/booking-shipment/new" element={<BookingFormPage />} />
+          <Route path="/export/booking-shipment/:id" element={<BookingFormPage />} />
+          <Route path="/bookings" element={<Navigate to="/export/booking-shipment" replace />} />
           <Route path="/bill-of-lading" element={<ComingSoon title="Bill of Lading" />} />
           <Route path="/quotations" element={<ComingSoon title="Quotations" />} />
           <Route path="/invoices" element={<ComingSoon title="Invoices" />} />

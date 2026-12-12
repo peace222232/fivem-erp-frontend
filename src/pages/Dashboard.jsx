@@ -78,7 +78,7 @@ export default function Dashboard() {
                 ) : (
                   <tr>
                     <td colSpan={5} className="py-10 text-center text-sm text-muted-foreground">
-                      No bookings yet. They will appear here once the Bookings module is live.
+                      No bookings yet. Create one in Export → Booking Shipment.
                     </td>
                   </tr>
                 )}

@@ -12,7 +12,11 @@ const linkClass = ({ isActive }) =>
 
 export default function Sidebar({ open, onNavigate }) {
   const { pathname } = useLocation();
-  const [mastersOpen, setMastersOpen] = useState(pathname.startsWith('/masters'));
+  // Groups (Masters, Export…) start open when the current page is inside them.
+  const [openGroups, setOpenGroups] = useState(() =>
+    Object.fromEntries(NAV.filter((n) => n.children).map((n) => [n.label, pathname.startsWith(n.base)]))
+  );
+  const toggle = (label) => setOpenGroups((g) => ({ ...g, [label]: !g[label] }));
 
   return (
     <aside
@@ -37,18 +41,18 @@ export default function Sidebar({ open, onNavigate }) {
             <div key={item.label}>
               <button
                 type="button"
-                onClick={() => setMastersOpen((o) => !o)}
+                onClick={() => toggle(item.label)}
                 className={cn(
                   'flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm text-slate-300 hover:bg-white/5 hover:text-white',
-                  pathname.startsWith('/masters') && 'text-white'
+                  pathname.startsWith(item.base) && 'text-white'
                 )}
-                aria-expanded={mastersOpen}
+                aria-expanded={Boolean(openGroups[item.label])}
               >
                 <item.icon className="h-4 w-4" />
                 <span className="flex-1 text-left">{item.label}</span>
-                <ChevronDown className={cn('h-4 w-4 transition-transform', mastersOpen && 'rotate-180')} />
+                <ChevronDown className={cn('h-4 w-4 transition-transform', openGroups[item.label] && 'rotate-180')} />
               </button>
-              {mastersOpen && (
+              {openGroups[item.label] && (
                 <div className="ml-4 mt-1 space-y-1 border-l border-white/10 pl-3">
                   {item.children.map((c) => (
                     <NavLink key={c.to} to={c.to} className={linkClass} onClick={onNavigate}>

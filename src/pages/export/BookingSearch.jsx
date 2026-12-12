@@ -1,0 +1,190 @@
+import { useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { FileDown, Loader2 } from 'lucide-react';
+import { Table, THead, TBody, TR, TH, TD } from '@/components/ui/table';
+import { ConfirmDialog } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Input, Select } from '@/components/ui/input';
+import { Badge } from '@/components/ui/badge';
+import { useToast } from '@/components/ui/toast';
+import { useAuth } from '@/context/AuthContext';
+import http, { resource } from '@/api/http';
+import { useMasterList } from '@/hooks/useMasterList';
+import { apiError } from '@/lib/utils';
+import { BOOKING_STATUSES, STATUS_BADGE, containerSummary, fmtDate } from '@/lib/booking';
+import { exportBookings } from '@/lib/bookingExcel';
+import MasterShell from '@/components/master/MasterShell';
+import RowActions from '@/components/master/RowActions';
+import BookingTabs, { BOOKING_BASE } from './BookingTabs';
+
+export default function BookingSearch() {
+  const navigate = useNavigate();
+  const toast = useToast();
+  const { isAdmin } = useAuth();
+  const [filters, setFilters] = useState({ from: '', to: '', status: '' });
+
+  const params = useMemo(
+    () => Object.fromEntries(Object.entries(filters).filter(([, v]) => v)),
+    [filters]
+  );
+  const api = useMemo(() => {
+    const base = resource('bookings');
+    return { ...base, list: (p) => base.list({ ...p, ...params }) };
+  }, [params]);
+  const list = useMasterList(api);
+
+  const [exporting, setExporting] = useState(false);
+  const [toDelete, setToDelete] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+
+  const setFilter = (k) => (e) => {
+    setFilters((f) => ({ ...f, [k]: e.target.value }));
+    list.setPage(1);
+  };
+  const datesWrong = filters.from && filters.to && filters.to < filters.from;
+
+  const toExcel = async () => {
+    setExporting(true);
+    try {
+      const { data } = await http.get('/bookings', { params: { ...params, search: list.search.trim() || undefined, all: 1 } });
+      if (!data.data.length) {
+        toast.error('No bookings match these filters');
+        return;
+      }
+      await exportBookings(data.data);
+      toast.success(`${data.data.length} booking(s) exported`);
+    } catch (err) {
+      toast.error(apiError(err, 'Could not export'));
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const confirmDelete = async () => {
+    setDeleting(true);
+    try {
+      const { data } = await http.delete(`/bookings/${toDelete._id}`);
+      toast.success(data.message);
+      setToDelete(null);
+      list.reload();
+    } catch (err) {
+      toast.error(apiError(err));
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  return (
+    <div>
+      <BookingTabs active="search" onGo={navigate} />
+
+      <div className="mb-3 flex flex-wrap items-end gap-3">
+        <label className="space-y-1">
+          <span className="block text-xs font-medium text-slate-700">From Date</span>
+          <Input type="date" value={filters.from} onChange={setFilter('from')} className="w-40" />
+        </label>
+        <label className="space-y-1">
+          <span className="block text-xs font-medium text-slate-700">To Date</span>
+          <Input type="date" value={filters.to} onChange={setFilter('to')} className="w-40" min={filters.from || undefined} />
+        </label>
+        <label className="space-y-1">
+          <span className="block text-xs font-medium text-slate-700">Status</span>
+          <Select value={filters.status} onChange={setFilter('status')} className="w-36">
+            <option value="">All</option>
+            {BOOKING_STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
+          </Select>
+        </label>
+        {(filters.from || filters.to || filters.status) && (
+          <Button variant="ghost" size="sm" onClick={() => { setFilters({ from: '', to: '', status: '' }); list.setPage(1); }}>
+            Clear filters
+          </Button>
+        )}
+        {datesWrong && <p className="pb-2 text-xs text-red-600">To Date is before From Date.</p>}
+      </div>
+
+      <MasterShell
+        title="Search DO"
+        list={list}
+        searchPlaceholder="Booking No, DO No, party, vessel, voyage…"
+        onAdd={() => navigate(`${BOOKING_BASE}/new`)}
+        actions={
+          <Button variant="outline" onClick={toExcel} disabled={exporting || list.total === 0}>
+            {exporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileDown className="h-4 w-4" />} Excel
+          </Button>
+        }
+      >
+        <div className="overflow-x-auto">
+          <Table>
+            <THead>
+              <tr>
+                <TH className="w-24">Actions</TH>
+                <TH>Booking No</TH>
+                <TH>DO No</TH>
+                <TH>Booking Date</TH>
+                <TH>Booking Party</TH>
+                <TH>POL → POD</TH>
+                <TH>Vessel / Voyage</TH>
+                <TH>Containers</TH>
+                <TH>Status</TH>
+                <TH>Rate Agreed By</TH>
+              </tr>
+            </THead>
+            <TBody>
+              {list.data.map((b) => {
+                const first = b.lines[0];
+                return (
+                  <TR key={b._id} className="cursor-pointer" onClick={() => navigate(`${BOOKING_BASE}/${b._id}`)}>
+                    <TD onClick={(e) => e.stopPropagation()}>
+                      <RowActions
+                        onEdit={() => navigate(`${BOOKING_BASE}/${b._id}`)}
+                        onDelete={isAdmin ? () => setToDelete(b) : undefined}
+                      />
+                    </TD>
+                    <TD className="font-mono font-medium">{b.bookingNo}</TD>
+                    <TD className="font-mono">{b.doNo || '—'}</TD>
+                    <TD className="whitespace-nowrap">{fmtDate(b.bookingDate)}</TD>
+                    <TD>{b.bookingParty?.partyName || '—'}</TD>
+                    <TD className="min-w-[10rem] whitespace-normal">
+                      {b.portOfLoading?.place?.name || '—'} → {b.portOfDestination?.place?.name || '—'}
+                    </TD>
+                    <TD>
+                      {first ? (
+                        <>
+                          <div>{first.vessel?.vesselName || '—'}</div>
+                          <div className="text-xs text-muted-foreground">
+                            {first.voyage}{b.lines.length > 1 ? ` · +${b.lines.length - 1} line(s)` : ''}
+                          </div>
+                        </>
+                      ) : '—'}
+                    </TD>
+                    <TD className="min-w-[7rem] whitespace-normal text-xs">{containerSummary(b.lines) || '—'}</TD>
+                    <TD><Badge variant={STATUS_BADGE[b.status]}>{b.status}</Badge></TD>
+                    <TD>{b.rateAgreedBy?.name || '—'}</TD>
+                  </TR>
+                );
+              })}
+              {!list.loading && list.data.length === 0 && (
+                <tr>
+                  <td colSpan={10} className="py-12 text-center text-sm text-muted-foreground">
+                    {list.search || params.from || params.to || params.status
+                      ? 'No Records Found.'
+                      : 'No bookings yet. Click ADD NEW to create one.'}
+                  </td>
+                </tr>
+              )}
+            </TBody>
+          </Table>
+        </div>
+      </MasterShell>
+
+      <ConfirmDialog
+        open={Boolean(toDelete)}
+        onClose={() => setToDelete(null)}
+        onConfirm={confirmDelete}
+        busy={deleting}
+        title="Delete this booking?"
+        message={toDelete ? `Booking ${toDelete.bookingNo} and its container lines will be permanently deleted. This cannot be undone.` : ''}
+      />
+    </div>
+  );
+}
