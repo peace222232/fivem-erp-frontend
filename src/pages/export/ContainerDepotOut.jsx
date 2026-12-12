@@ -1,16 +1,14 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { ArrowRight, Loader2, RefreshCw, Undo2 } from 'lucide-react';
+import { Loader2, RefreshCw } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input, Select } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { ConfirmDialog } from '@/components/ui/dialog';
 import { Table, THead, TBody, TR, TH, TD } from '@/components/ui/table';
 import SearchSelect from '@/components/ui/search-select';
 import FormField from '@/components/master/FormField';
 import { useToast } from '@/components/ui/toast';
-import { useAuth } from '@/context/AuthContext';
 import http from '@/api/http';
 import { apiError, cn } from '@/lib/utils';
 import { fmtDate, todayISO } from '@/lib/booking';
@@ -26,42 +24,43 @@ const Detail = ({ label, children }) => (
   </div>
 );
 
-/** A list of containers with tick boxes (the tick boxes are left out when onToggle is not given). */
-function ContainerList({ rows, picked, onToggle, onToggleAll, dateKey, dateLabel, empty }) {
-  const allPicked = rows.length > 0 && rows.every((c) => picked.has(c._id));
+/**
+ * A list of containers. Ticking a box saves at once (onTick); the box spins while its container is being saved.
+ */
+function ContainerList({ rows, saving, onTick, tickLabel, dateKey, dateLabel, empty, disabled }) {
   return (
     <div className="max-h-[420px] overflow-auto rounded-md border">
       <Table>
         <THead>
           <tr>
-            {onToggle && (
-              <TH className="w-10">
-                <input type="checkbox" aria-label="Tick all" checked={allPicked} onChange={() => onToggleAll(!allPicked)}
-                  disabled={!rows.length} className="h-4 w-4 accent-sky-700" />
-              </TH>
-            )}
+            <TH className="w-10"><span className="sr-only">{tickLabel}</span></TH>
             <TH>Container No</TH>
             <TH>Size / Type</TH>
             <TH>{dateLabel}</TH>
           </tr>
         </THead>
         <TBody>
-          {rows.map((c) => (
-            <TR key={c._id} className={cn(picked.has(c._id) && 'bg-sky-50')}>
-              {onToggle && (
+          {rows.map((c) => {
+            const busy = saving.has(c._id);
+            return (
+              <TR key={c._id} className={cn(busy && 'bg-sky-50')}>
                 <TD>
-                  <input type="checkbox" aria-label={`Tick ${c.containerNo}`} checked={picked.has(c._id)}
-                    onChange={() => onToggle(c._id)} className="h-4 w-4 accent-sky-700" />
+                  {busy ? (
+                    <Loader2 className="h-4 w-4 animate-spin text-sky-700" aria-label={`Saving ${c.containerNo}`} />
+                  ) : (
+                    <input type="checkbox" aria-label={`${tickLabel} ${c.containerNo}`} checked={false}
+                      onChange={() => onTick(c)} disabled={disabled} className="h-4 w-4 cursor-pointer accent-sky-700" />
+                  )}
                 </TD>
-              )}
-              <TD className="font-mono font-semibold">{c.containerNo}</TD>
-              <TD>{c.size}{c.containerType}</TD>
-              <TD className="whitespace-nowrap">{fmtDate(c[dateKey])}{c.portDoNo ? <span className="block text-xs text-muted-foreground">Port DO {c.portDoNo}</span> : null}</TD>
-            </TR>
-          ))}
+                <TD className="font-mono font-semibold">{c.containerNo}</TD>
+                <TD>{c.size}{c.containerType}</TD>
+                <TD className="whitespace-nowrap">{fmtDate(c[dateKey])}{c.portDoNo ? <span className="block text-xs text-muted-foreground">Port DO {c.portDoNo}</span> : null}</TD>
+              </TR>
+            );
+          })}
           {!rows.length && (
             <tr>
-              <td colSpan={onToggle ? 4 : 3} className="py-8 text-center text-sm text-muted-foreground">{empty}</td>
+              <td colSpan={4} className="py-8 text-center text-sm text-muted-foreground">{empty}</td>
             </tr>
           )}
         </TBody>
@@ -73,7 +72,6 @@ function ContainerList({ rows, picked, onToggle, onToggleAll, dateKey, dateLabel
 export default function ContainerDepotOut() {
   const toast = useToast();
   const showError = toast.error;
-  const { isAdmin } = useAuth();
   const [params, setParams] = useSearchParams();
   const bookingId = params.get('booking') || '';
   const lineParam = params.get('line') || '';
@@ -87,10 +85,9 @@ export default function ContainerDepotOut() {
   const [outDate, setOutDate] = useState(todayISO);
   const [portDoNo, setPortDoNo] = useState('');
   const [search, setSearch] = useState('');
-  const [toOut, setToOut] = useState(new Set());
-  const [toBack, setToBack] = useState(new Set());
-  const [busy, setBusy] = useState(false);
-  const [confirmBack, setConfirmBack] = useState(false);
+  // Containers being saved right now. Saves run one after another so quick ticks cannot pass the line's quantity.
+  const [saving, setSaving] = useState(new Set());
+  const queue = useRef(Promise.resolve());
 
   // The three pickers: Booking No, DO No and Ref No all point at the same booking.
   useEffect(() => {
@@ -114,8 +111,6 @@ export default function ContainerDepotOut() {
 
   // Booking details, the chosen line, and its available and out containers.
   useEffect(() => {
-    setToOut(new Set());
-    setToBack(new Set());
     if (!bookingId) {
       setData(null);
       setLoadError('');
@@ -146,54 +141,76 @@ export default function ContainerDepotOut() {
     return (data?.available || []).filter((c) => !q || c.containerNo.includes(q));
   }, [data, search]);
 
-  const toggle = (setter) => (id) =>
-    setter((s) => {
+  const mark = (id, on) =>
+    setSaving((s) => {
       const n = new Set(s);
-      if (n.has(id)) n.delete(id);
-      else n.add(id);
+      if (on) n.add(id);
+      else n.delete(id);
       return n;
     });
-  const tickAllAvailable = (on) => setToOut(on ? new Set(available.slice(0, remaining).map((c) => c._id)) : new Set());
 
-  const takeOut = async () => {
-    if (!toOut.size) {
-      toast.error('Tick the containers to take out of the depot');
-      return;
-    }
-    if (toOut.size > remaining) {
-      toast.error(`This line needs only ${remaining} more container(s); you ticked ${toOut.size}`);
-      return;
-    }
+  /** Moves a container between the two lists and keeps the "out" counts in step, without reloading the page. */
+  const moveLocally = (c, toOutList, extra, lineId) => {
+    const step = toOutList ? 1 : -1;
+    setData((d) => {
+      if (!d || d.line?._id !== lineId) return d; // the user has moved on to another booking or line
+      const moved = { ...c, ...extra };
+      const sortBy = (k) => (a, b) => String(a[k] || '').localeCompare(String(b[k] || '')) || a.containerNo.localeCompare(b.containerNo);
+      const available = toOutList ? d.available.filter((x) => x._id !== c._id) : [...d.available, moved].sort(sortBy('inDate'));
+      const out = toOutList ? [...d.out, moved].sort(sortBy('outDate')) : d.out.filter((x) => x._id !== c._id);
+      const bump = (l) => (l._id === d.line._id ? { ...l, outCount: Math.max(l.outCount + step, 0) } : l);
+      return { ...d, available, out, line: bump(d.line), booking: { ...d.booking, lines: d.booking.lines.map(bump) } };
+    });
+  };
+
+  // Saves wait in a queue and run one at a time. Each keeps the booking, line, Out Date and Port DO No of its tick.
+  const enqueue = (job) => {
+    queue.current = queue.current.then(job, job);
+  };
+
+  const takeOut = (c) => {
     if (!outDate) {
       toast.error('Out Date is required');
       return;
     }
-    setBusy(true);
-    try {
-      const { data: res } = await http.post(`/depot-out/${bookingId}/out`, {
-        lineId: line._id, containers: [...toOut], outDate, portDoNo,
-      });
-      toast.success(res.message);
-      setReloadKey((k) => k + 1);
-    } catch (err) {
-      toast.error(apiError(err));
-    } finally {
-      setBusy(false);
+    const goingOut = [...saving].filter((id) => data.available.some((x) => x._id === id)).length;
+    if (remaining - goingOut <= 0) {
+      toast.error(`This line needs ${line.quantity} container(s) and all of them are out${goingOut ? ' or being taken out' : ''}`);
+      return;
     }
+    const now = { bookingId, lineId: line._id, outDate, portDoNo: portDoNo.trim() };
+    mark(c._id, true);
+    enqueue(async () => {
+      try {
+        await http.post(`/depot-out/${now.bookingId}/out`, {
+          lineId: now.lineId, containers: [c._id], outDate: now.outDate, portDoNo: now.portDoNo,
+        });
+        moveLocally(c, true, { outDate: now.outDate, portDoNo: now.portDoNo }, now.lineId);
+        toast.success(`${c.containerNo} taken out of the depot`);
+      } catch (err) {
+        toast.error(apiError(err));
+        if (err.response?.status === 409) setReloadKey((k) => k + 1);
+      } finally {
+        mark(c._id, false);
+      }
+    });
   };
 
-  const putBack = async () => {
-    setBusy(true);
-    try {
-      const { data: res } = await http.post(`/depot-out/${bookingId}/back`, { containers: [...toBack] });
-      toast.success(res.message);
-      setConfirmBack(false);
-      setReloadKey((k) => k + 1);
-    } catch (err) {
-      toast.error(apiError(err));
-    } finally {
-      setBusy(false);
-    }
+  const putBack = (c) => {
+    const now = { bookingId, lineId: line._id };
+    mark(c._id, true);
+    enqueue(async () => {
+      try {
+        await http.post(`/depot-out/${now.bookingId}/back`, { containers: [c._id] });
+        moveLocally(c, false, { outDate: null, portDoNo: '' }, now.lineId);
+        toast.success(`${c.containerNo} put back as Available`);
+      } catch (err) {
+        toast.error(apiError(err));
+        if (err.response?.status === 409) setReloadKey((k) => k + 1);
+      } finally {
+        mark(c._id, false);
+      }
+    });
   };
 
   const refresh = useCallback(() => setReloadKey((k) => k + 1), []);
@@ -300,18 +317,17 @@ export default function ContainerDepotOut() {
               </div>
             </CardHeader>
             <CardContent className="space-y-3">
-              <ContainerList rows={available} picked={toOut} onToggle={toggle(setToOut)} onToggleAll={tickAllAvailable}
+              <ContainerList rows={available} saving={saving} onTick={takeOut} tickLabel="Take out"
+                disabled={!remaining || booking.status === 'Cancelled'}
                 dateKey="inDate" dateLabel="In Date"
                 empty={`No available ${line.size}${line.containerType} containers at this depot. Add them in Container Master.`} />
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className={cn('text-sm', toOut.size > remaining ? 'text-red-700' : 'text-muted-foreground')}>
-                  {remaining ? `Ticked ${toOut.size} · this line needs ${remaining} more` : 'This line has all its containers out.'}
-                </p>
-                <Button onClick={takeOut} disabled={busy || !toOut.size || booking.status === 'Cancelled'}>
-                  {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />}
-                  SAVE DEPOT OUT
-                </Button>
-              </div>
+              <p className="text-sm text-muted-foreground">
+                {booking.status === 'Cancelled'
+                  ? 'This booking is cancelled.'
+                  : remaining
+                    ? `Tick a container to take it out of the depot · this line needs ${remaining} more`
+                    : 'This line has all its containers out.'}
+              </p>
             </CardContent>
           </Card>
 
@@ -320,34 +336,17 @@ export default function ContainerDepotOut() {
               <CardTitle className="text-base">
                 Depot Out for this line <span className="font-normal text-muted-foreground">({data.out.length})</span>
               </CardTitle>
-              {isAdmin && (
-                <Button variant="outline" onClick={() => setConfirmBack(true)} disabled={busy || !toBack.size}>
-                  <Undo2 className="h-4 w-4" /> PUT BACK ({toBack.size})
-                </Button>
-              )}
             </CardHeader>
-            <CardContent>
-              <ContainerList rows={data.out} picked={toBack}
-                onToggle={isAdmin ? toggle(setToBack) : undefined}
-                onToggleAll={(on) => setToBack(on ? new Set(data.out.map((c) => c._id)) : new Set())}
+            <CardContent className="space-y-3">
+              <ContainerList rows={data.out} saving={saving} onTick={putBack} tickLabel="Put back"
                 dateKey="outDate" dateLabel="Out Date" empty="No containers out yet." />
-              {!isAdmin && data.out.length > 0 && (
-                <p className="mt-2 text-xs text-muted-foreground">Only an Admin can put containers back as Available.</p>
+              {data.out.length > 0 && (
+                <p className="text-sm text-muted-foreground">Tick a container to put it back as Available.</p>
               )}
             </CardContent>
           </Card>
         </div>
       )}
-
-      <ConfirmDialog
-        open={confirmBack}
-        onClose={() => setConfirmBack(false)}
-        onConfirm={putBack}
-        busy={busy}
-        title="Put these containers back?"
-        message={`${toBack.size} container(s) will be Available again at their depot and no longer linked to booking ${booking?.bookingNo || ''}.`}
-        confirmLabel="Put back"
-      />
     </div>
   );
 }
