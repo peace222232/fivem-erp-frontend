@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FileDown, Loader2 } from 'lucide-react';
+import { FileDown, FileText, Loader2 } from 'lucide-react';
 import { Table, THead, TBody, TR, TH, TD } from '@/components/ui/table';
 import { ConfirmDialog } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -13,6 +13,7 @@ import { useMasterList } from '@/hooks/useMasterList';
 import { apiError } from '@/lib/utils';
 import { BOOKING_STATUSES, STATUS_BADGE, containerSummary, fmtDate } from '@/lib/booking';
 import { exportBookings } from '@/lib/bookingExcel';
+import { downloadCro } from '@/lib/croPdf';
 import MasterShell from '@/components/master/MasterShell';
 import RowActions from '@/components/master/RowActions';
 import BookingTabs, { BOOKING_BASE } from './BookingTabs';
@@ -34,6 +35,9 @@ export default function BookingSearch() {
   const list = useMasterList(api);
 
   const [exporting, setExporting] = useState(false);
+  // Ticked bookings for the PDF (CRO) button, in the order they were ticked. Kept across pages.
+  const [ticked, setTicked] = useState([]);
+  const [makingPdf, setMakingPdf] = useState(false);
   const [toDelete, setToDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
 
@@ -60,11 +64,30 @@ export default function BookingSearch() {
     }
   };
 
+  const toggle = (id) => setTicked((t) => (t.includes(id) ? t.filter((x) => x !== id) : [...t, id]));
+  const pageIds = list.data.map((b) => b._id);
+  const allOnPage = pageIds.length > 0 && pageIds.every((id) => ticked.includes(id));
+  const togglePage = () =>
+    setTicked((t) => (allOnPage ? t.filter((id) => !pageIds.includes(id)) : [...t, ...pageIds.filter((id) => !t.includes(id))]));
+
+  const toPdf = async () => {
+    setMakingPdf(true);
+    try {
+      const count = await downloadCro(ticked);
+      toast.success(`CRO downloaded (${count} page set${count === 1 ? '' : 's'})`);
+    } catch (err) {
+      toast.error(apiError(err, 'Could not make the CRO PDF'));
+    } finally {
+      setMakingPdf(false);
+    }
+  };
+
   const confirmDelete = async () => {
     setDeleting(true);
     try {
       const { data } = await http.delete(`/bookings/${toDelete._id}`);
       toast.success(data.message);
+      setTicked((t) => t.filter((id) => id !== toDelete._id));
       setToDelete(null);
       list.reload();
     } catch (err) {
@@ -108,15 +131,39 @@ export default function BookingSearch() {
         searchPlaceholder="Booking No, DO No, party, vessel, voyage…"
         onAdd={() => navigate(`${BOOKING_BASE}/new`)}
         actions={
-          <Button variant="outline" onClick={toExcel} disabled={exporting || list.total === 0}>
-            {exporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileDown className="h-4 w-4" />} Excel
-          </Button>
+          <>
+            {ticked.length > 0 && (
+              <Button variant="ghost" size="sm" onClick={() => setTicked([])}>Clear ticks</Button>
+            )}
+            <Button
+              variant="outline"
+              onClick={toPdf}
+              disabled={makingPdf || ticked.length === 0}
+              title={ticked.length ? 'Download the Container Release Order for the ticked bookings' : 'Tick one or more bookings first'}
+            >
+              {makingPdf ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileText className="h-4 w-4" />}
+              PDF{ticked.length ? ` (${ticked.length})` : ''}
+            </Button>
+            <Button variant="outline" onClick={toExcel} disabled={exporting || list.total === 0}>
+              {exporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileDown className="h-4 w-4" />} Excel
+            </Button>
+          </>
         }
       >
         <div className="overflow-x-auto">
           <Table>
             <THead>
               <tr>
+                <TH className="w-8">
+                  <input
+                    type="checkbox"
+                    aria-label="Tick all bookings on this page"
+                    checked={allOnPage}
+                    onChange={togglePage}
+                    disabled={pageIds.length === 0}
+                    className="h-4 w-4 cursor-pointer"
+                  />
+                </TH>
                 <TH className="w-24">Actions</TH>
                 <TH>Booking No</TH>
                 <TH>DO No</TH>
@@ -134,6 +181,15 @@ export default function BookingSearch() {
                 const first = b.lines[0];
                 return (
                   <TR key={b._id} className="cursor-pointer" onClick={() => navigate(`${BOOKING_BASE}/${b._id}`)}>
+                    <TD onClick={(e) => e.stopPropagation()}>
+                      <input
+                        type="checkbox"
+                        aria-label={`Tick booking ${b.bookingNo}`}
+                        checked={ticked.includes(b._id)}
+                        onChange={() => toggle(b._id)}
+                        className="h-4 w-4 cursor-pointer"
+                      />
+                    </TD>
                     <TD onClick={(e) => e.stopPropagation()}>
                       <RowActions
                         onEdit={() => navigate(`${BOOKING_BASE}/${b._id}`)}
@@ -165,7 +221,7 @@ export default function BookingSearch() {
               })}
               {!list.loading && list.data.length === 0 && (
                 <tr>
-                  <td colSpan={10} className="py-12 text-center text-sm text-muted-foreground">
+                  <td colSpan={11} className="py-12 text-center text-sm text-muted-foreground">
                     {list.search || params.from || params.to || params.status
                       ? 'No Records Found.'
                       : 'No bookings yet. Click ADD NEW to create one.'}
