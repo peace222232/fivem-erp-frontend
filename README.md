@@ -20,6 +20,11 @@ Sign in with the Admin account created by the backend's `npm run seed:admin`.
 - **Layout:** dark navy sidebar, top bar and content area.
 - **Dashboard:** KPI cards (Total Bookings, Active BLs, Total Customers, Total Vessels), Recent Bookings table and a bookings chart.
 - **Client, Consignee and Vessel Masters:** add, edit and delete, with search and pagination.
+- **Vessel Excel import and export:**
+  - **Import Excel** (Admin only) reads an `.xlsx`, `.xls` or `.csv` file, up to 5,000 rows. It shows a preview with a status for every row before saving anything, imports only the valid rows, and lets you download the skipped rows with the reason for each.
+  - **Download template** gives an empty Vessel Code / Vessel Name / IMO Code sheet.
+  - **Export** downloads all vessels in the same format.
+  - Excel files are handled by SheetJS, installed from its official CDN (`cdn.sheetjs.com`) because the npm registry copy is outdated. It loads only when someone imports or exports.
   - Admin only: delete records, and set or reset the customer portal password.
   - Indian checks: GST state list with automatic State Code, and PAN, Pincode and GSTIN formats.
 - Bookings, Bill of Lading, Quotations, Invoices and Employees are placeholder pages for now.

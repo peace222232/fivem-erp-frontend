@@ -4,8 +4,11 @@ import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
 import { PAGE_SIZE } from '@/hooks/useMasterList';
 
-/** Header bar (title, ADD NEW, search) + table area + pagination, shared by every master. */
-export default function MasterShell({ title, list, onAdd, searchPlaceholder, children }) {
+/**
+ * Header bar (title, search, optional extra actions, ADD NEW) + table area + pagination,
+ * shared by every master.
+ */
+export default function MasterShell({ title, list, onAdd, searchPlaceholder, actions, children }) {
   const { search, setSearch, page, setPage, total, pages, loading, error } = list;
   const from = total === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
   const to = Math.min(page * PAGE_SIZE, total);
@@ -17,7 +20,7 @@ export default function MasterShell({ title, list, onAdd, searchPlaceholder, chi
           <h2 className="text-base font-semibold text-slate-800">{title}</h2>
           {loading && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <div className="relative w-full sm:w-72">
             <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
@@ -28,6 +31,7 @@ export default function MasterShell({ title, list, onAdd, searchPlaceholder, chi
               aria-label="Search"
             />
           </div>
+          {actions}
           <Button onClick={onAdd}>
             <Plus className="h-4 w-4" />
             ADD NEW

@@ -9,6 +9,8 @@ export default defineConfig({
   },
   server: { port: 5173 },
   build: {
+    // The Excel library (xlsx, ~500 kB) is its own chunk, loaded only on import/export.
+    chunkSizeWarningLimit: 600,
     rollupOptions: {
       output: {
         manualChunks: {

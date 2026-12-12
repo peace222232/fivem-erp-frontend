@@ -1,18 +1,20 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Loader2 } from 'lucide-react';
+import { Download, FileUp, Loader2 } from 'lucide-react';
 import { Table, THead, TBody, TR, TH, TD } from '@/components/ui/table';
 import { Dialog, ConfirmDialog } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/components/ui/toast';
 import { useAuth } from '@/context/AuthContext';
-import { resource } from '@/api/http';
+import http, { resource } from '@/api/http';
 import { useMasterList } from '@/hooks/useMasterList';
 import { isValidIMO } from '@/lib/validators';
 import { apiError } from '@/lib/utils';
+import { downloadVesselList } from '@/lib/vesselExcel';
 import MasterShell from '@/components/master/MasterShell';
 import FormField from '@/components/master/FormField';
 import RowActions from '@/components/master/RowActions';
+import VesselImportDialog from '@/components/master/VesselImportDialog';
 
 const EMPTY = { vesselCode: '', vesselName: '', imoCode: '' };
 
@@ -95,6 +97,24 @@ export default function VesselMaster() {
   const [editing, setEditing] = useState(null);
   const [toDelete, setToDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
+  const [exporting, setExporting] = useState(false);
+
+  const exportExcel = async () => {
+    setExporting(true);
+    try {
+      const { data } = await http.get('/vessels/export', { timeout: 60000 }).then((r) => r.data);
+      if (!data.length) {
+        toast.error('There are no vessels to export yet');
+        return;
+      }
+      await downloadVesselList(data);
+    } catch (err) {
+      toast.error(apiError(err, 'Export failed'));
+    } finally {
+      setExporting(false);
+    }
+  };
 
   const confirmDelete = async () => {
     setDeleting(true);
@@ -116,6 +136,20 @@ export default function VesselMaster() {
         title="Vessel Detail"
         list={list}
         searchPlaceholder="Search code, name, IMO…"
+        actions={
+          <>
+            <Button variant="outline" onClick={exportExcel} disabled={exporting}>
+              {exporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+              Export
+            </Button>
+            {isAdmin && (
+              <Button variant="outline" onClick={() => setImportOpen(true)}>
+                <FileUp className="h-4 w-4" />
+                Import Excel
+              </Button>
+            )}
+          </>
+        }
         onAdd={() => {
           setEditing(null);
           setFormOpen(true);
@@ -168,6 +202,10 @@ export default function VesselMaster() {
           list.reload();
         }}
       />
+
+      {isAdmin && (
+        <VesselImportDialog open={importOpen} onClose={() => setImportOpen(false)} onImported={list.reload} />
+      )}
 
       <ConfirmDialog
         open={Boolean(toDelete)}
