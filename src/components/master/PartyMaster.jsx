@@ -87,7 +87,7 @@ export default function PartyMaster({ config }) {
           <TBody>
             {list.data.map((row) => (
               <TR key={row._id}>
-                <TD className="sticky left-0 z-10 bg-white">
+                <TD className="sticky left-0 z-10 bg-surface">
                   <RowActions
                     onEdit={() => {
                       setEditing(row);

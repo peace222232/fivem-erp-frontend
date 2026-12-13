@@ -8,7 +8,7 @@ import { useAuth } from '@/context/AuthContext';
 import { apiError, cn } from '@/lib/utils';
 
 const iconField =
-  'flex h-11 w-full rounded-xl border border-input bg-white pl-10 pr-3 text-sm transition-colors ' +
+  'flex h-11 w-full rounded-xl border border-input bg-surface pl-10 pr-3 text-sm transition-colors ' +
   'placeholder:text-muted-foreground/80 focus-visible:border-brand-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-100';
 
 export default function Login() {
@@ -41,24 +41,24 @@ export default function Login() {
     <div className="flex min-h-screen">
       {/* Brand side (large screens) */}
       <div className="relative hidden flex-1 flex-col overflow-hidden bg-gradient-to-br from-[#2E4A66] via-[#16304A] to-[#0C2033] p-12 text-white lg:flex">
-        <div className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-brand-400/10" aria-hidden="true" />
-        <div className="pointer-events-none absolute -bottom-32 -left-20 h-96 w-96 rounded-full bg-brand-200/5" aria-hidden="true" />
+        <div className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-ice-400/10" aria-hidden="true" />
+        <div className="pointer-events-none absolute -bottom-32 -left-20 h-96 w-96 rounded-full bg-ice-200/5" aria-hidden="true" />
         <BrandMark light />
         <div className="relative mt-auto max-w-lg">
           <h2 className="text-5xl font-bold leading-tight">
             Book faster.
-            <span className="block text-brand-200">Ship smarter.</span>
+            <span className="block text-ice-200">Ship smarter.</span>
           </h2>
-          <p className="mt-5 text-lg leading-relaxed text-brand-100/90">
+          <p className="mt-5 text-lg leading-relaxed text-ice-100/90">
             Bookings, depot out, CROs and Bills of Lading for your ocean freight business, in one place.
           </p>
-          <div className="mt-8 flex flex-wrap gap-6 text-sm text-brand-100/90">
+          <div className="mt-8 flex flex-wrap gap-6 text-sm text-ice-100/90">
             <span className="flex items-center gap-2"><Ship className="h-4 w-4" /> Bookings</span>
             <span className="flex items-center gap-2"><Box className="h-4 w-4" /> Containers</span>
             <span className="flex items-center gap-2"><FileCheck2 className="h-4 w-4" /> CRO and BL</span>
           </div>
         </div>
-        <p className="relative mt-12 text-xs text-brand-200/60">
+        <p className="relative mt-12 text-xs text-ice-200/60">
           © {new Date().getFullYear()} FIVEM Shipping Agency Pvt. Ltd.
         </p>
       </div>
@@ -99,7 +99,7 @@ export default function Login() {
               <button
                 type="button"
                 onClick={() => setForgotHelp((v) => !v)}
-                className="text-xs font-medium text-brand-600 hover:text-brand-800 hover:underline"
+                className="text-xs font-medium text-link hover:text-brand-800 hover:underline"
                 aria-expanded={forgotHelp}
               >
                 Forgot password?

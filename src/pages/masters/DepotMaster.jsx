@@ -19,7 +19,7 @@ import EmptyState from '@/components/ui/empty-state';
 
 const EMPTY = { name: '', location: '', address: '', phone: '', email: '' };
 const textareaClass =
-  'flex min-h-[72px] w-full rounded-md border border-input bg-white px-3 py-2 text-sm shadow-sm ' +
+  'flex min-h-[72px] w-full rounded-md border border-input bg-surface px-3 py-2 text-sm shadow-sm ' +
   'placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
 function DepotForm({ open, onClose, onSaved, api, record, portOptions }) {

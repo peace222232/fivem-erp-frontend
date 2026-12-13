@@ -17,14 +17,14 @@ export default function BrandMark({ light = false, compact = false, className })
         <div className="leading-tight">
           <div className={cn('font-display text-lg tracking-[0.18em]', light ? 'text-white' : 'text-brand-900')}>FIVEM</div>
           {compact && (
-            <div className={cn('text-[10px] tracking-[0.3em]', light ? 'text-brand-200' : 'text-slate-500')}>SHIPPING</div>
+            <div className={cn('text-[10px] tracking-[0.3em]', light ? 'text-ice-200' : 'text-slate-500')}>SHIPPING</div>
           )}
         </div>
       </div>
       {!compact && (
         <>
-          <div className={cn('mt-3 h-0.5 w-40 rounded-full', light ? 'bg-brand-200' : 'bg-gradient-to-r from-brand-400 to-transparent')} />
-          <div className={cn('mt-2 text-[10px] tracking-[0.42em]', light ? 'text-brand-200' : 'text-slate-500')}>SHIPPING AGENCY</div>
+          <div className={cn('mt-3 h-0.5 w-40 rounded-full', light ? 'bg-ice-200' : 'bg-gradient-to-r from-brand-400 to-transparent')} />
+          <div className={cn('mt-2 text-[10px] tracking-[0.42em]', light ? 'text-ice-200' : 'text-slate-500')}>SHIPPING AGENCY</div>
         </>
       )}
     </div>

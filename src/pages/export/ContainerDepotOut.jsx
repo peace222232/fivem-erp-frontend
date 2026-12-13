@@ -97,7 +97,7 @@ function ContainerCards({ rows, saving, onPutBack, empty }) {
       {rows.map((c) => {
         const busy = saving.has(c._id);
         return (
-          <div key={c._id} className={cn('relative overflow-hidden rounded-xl text-white shadow-sm ring-1 ring-brand-800/40', busy && 'opacity-70')} style={RIBS}>
+          <div key={c._id} className={cn('relative overflow-hidden rounded-xl text-white shadow-sm ring-1 ring-deep/40', busy && 'opacity-70')} style={RIBS}>
             {/* door end of the container */}
             <span className="absolute inset-y-2 right-2 flex gap-1" aria-hidden="true">
               <span className="w-1 rounded-full bg-white/25" />
@@ -108,7 +108,7 @@ function ContainerCards({ rows, saving, onPutBack, empty }) {
                 <span className="font-mono text-base font-bold tracking-wide">{c.containerNo}</span>
                 <span className="rounded-md bg-white/15 px-1.5 py-0.5 text-[11px] font-semibold">{c.size}{c.containerType}</span>
               </div>
-              <div className="text-xs text-brand-100">
+              <div className="text-xs text-ice-100">
                 Out {fmtDate(c.outDate)}{c.portDoNo ? ` · Port DO ${c.portDoNo}` : ''}
               </div>
               <div className="flex items-center justify-between gap-2">

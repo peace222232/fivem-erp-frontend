@@ -27,7 +27,7 @@ const FREE_DAYS = [
   ['importDemurrage', 'Import Demurrage'],
 ];
 const textareaClass =
-  'flex min-h-[72px] w-full rounded-md border border-input bg-white px-3 py-2 text-sm shadow-sm ' +
+  'flex min-h-[72px] w-full rounded-md border border-input bg-surface px-3 py-2 text-sm shadow-sm ' +
   'placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
 // After INSERT, the next line keeps the vessel, voyage and dates; container details start empty.

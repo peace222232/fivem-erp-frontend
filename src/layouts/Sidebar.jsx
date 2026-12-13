@@ -10,8 +10,8 @@ const linkClass = ({ isActive }) =>
   cn(
     'relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors',
     isActive
-      ? 'bg-white font-medium text-brand-900 shadow-[0_1px_2px_rgba(12,45,72,0.06)] before:absolute before:inset-y-1.5 before:left-0 before:w-[3px] before:rounded-full before:bg-brand-600 [&>svg]:text-brand-600'
-      : 'text-slate-600 hover:bg-white/60 hover:text-brand-900'
+      ? 'bg-surface font-medium text-brand-900 shadow-[0_1px_2px_rgba(12,45,72,0.06)] before:absolute before:inset-y-1.5 before:left-0 before:w-[3px] before:rounded-full before:bg-brand-600 [&>svg]:text-link'
+      : 'text-slate-600 hover:bg-surface/60 hover:text-brand-900'
   );
 
 export default function Sidebar({ open, onNavigate }) {
@@ -44,7 +44,7 @@ export default function Sidebar({ open, onNavigate }) {
                 type="button"
                 onClick={() => toggle(item.label)}
                 className={cn(
-                  'flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm text-slate-600 hover:bg-white/60 hover:text-brand-900',
+                  'flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm text-slate-600 hover:bg-surface/60 hover:text-brand-900',
                   pathname.startsWith(item.base) && 'font-medium text-brand-900'
                 )}
                 aria-expanded={Boolean(openGroups[item.label])}
@@ -74,7 +74,7 @@ export default function Sidebar({ open, onNavigate }) {
       </nav>
 
       <div className="p-3">
-        <div className="flex items-center gap-3 rounded-xl bg-white p-3 shadow-[0_1px_2px_rgba(12,45,72,0.06)]">
+        <div className="flex items-center gap-3 rounded-xl bg-surface p-3 shadow-[0_1px_2px_rgba(12,45,72,0.06)]">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-50 text-sm font-semibold text-brand-800 ring-1 ring-brand-100">
             {initialsOf(user?.name)}
           </div>

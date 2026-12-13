@@ -165,7 +165,7 @@ export default function BookingSearch() {
               aria-pressed={active}
               className={cn(
                 'inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors',
-                active ? CHIP_TONE[st] : 'border-sand-300 bg-white text-slate-600 hover:border-sand-300 hover:bg-sand-50'
+                active ? CHIP_TONE[st] : 'border-sand-300 bg-surface text-slate-600 hover:border-sand-300 hover:bg-sand-50'
               )}
             >
               {st || 'All'}
@@ -299,15 +299,15 @@ export default function BookingSearch() {
         <div
           role="region"
           aria-label="Ticked bookings"
-          className="fixed bottom-6 left-1/2 z-40 flex w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 items-center gap-2 rounded-2xl bg-brand-900 px-3 py-3 text-white shadow-xl shadow-brand-900/25 sm:px-4"
+          className="fixed bottom-6 left-1/2 z-40 flex w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 items-center gap-2 rounded-2xl bg-deep px-3 py-3 text-white shadow-xl shadow-deep/25 dark:ring-1 dark:ring-white/10 sm:px-4"
         >
           <span className="mr-auto whitespace-nowrap text-sm">
-            <span className="mr-1.5 inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-white px-1.5 text-xs font-semibold text-brand-900">
+            <span className="mr-1.5 inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-surface px-1.5 text-xs font-semibold text-brand-900">
               {ticked.length}
             </span>
             <span className="hidden sm:inline">booking{ticked.length === 1 ? '' : 's'} </span>ticked
           </span>
-          <Button size="sm" onClick={toPdf} disabled={makingPdf} className="bg-white text-brand-900 hover:bg-brand-50">
+          <Button size="sm" onClick={toPdf} disabled={makingPdf} className="bg-surface text-brand-900 hover:bg-brand-50">
             {makingPdf ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileText className="h-4 w-4" />} CRO PDF
           </Button>
           <Button size="sm" onClick={tickedToExcel} disabled={exportingTicked} className="bg-white/10 text-white hover:bg-white/20">

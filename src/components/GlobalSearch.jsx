@@ -140,7 +140,7 @@ export default function GlobalSearch() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex h-9 items-center gap-2 rounded-lg border border-sand-300 bg-white px-2.5 text-sm text-slate-500 transition-colors hover:border-brand-200 hover:text-brand-900 sm:w-64 sm:px-3"
+        className="flex h-9 items-center gap-2 rounded-lg border border-sand-300 bg-surface px-2.5 text-sm text-slate-500 transition-colors hover:border-brand-200 hover:text-brand-900 sm:w-64 sm:px-3"
         aria-label="Search bookings, containers, clients and vessels"
       >
         <Search className="h-4 w-4 shrink-0" />
@@ -152,12 +152,12 @@ export default function GlobalSearch() {
 
       {open && (
         <div
-          className="fixed inset-0 z-50 flex items-start justify-center bg-brand-900/40 px-4 pt-[10vh] backdrop-blur-[1px]"
+          className="fixed inset-0 z-50 flex items-start justify-center bg-deep/40 dark:bg-black/60 px-4 pt-[10vh] backdrop-blur-[1px]"
           onMouseDown={(e) => e.target === e.currentTarget && setOpen(false)}
         >
-          <div role="dialog" aria-modal="true" aria-label="Search" className="w-full max-w-xl overflow-hidden rounded-2xl bg-white shadow-2xl ring-1 ring-brand-900/10">
+          <div role="dialog" aria-modal="true" aria-label="Search" className="w-full max-w-xl overflow-hidden rounded-2xl bg-surface shadow-2xl ring-1 ring-brand-900/10">
             <div className="flex items-center gap-3 border-b border-sand-200 px-4">
-              {loading ? <Loader2 className="h-5 w-5 shrink-0 animate-spin text-brand-600" /> : <Search className="h-5 w-5 shrink-0 text-slate-400" />}
+              {loading ? <Loader2 className="h-5 w-5 shrink-0 animate-spin text-link" /> : <Search className="h-5 w-5 shrink-0 text-slate-400" />}
               <input
                 ref={inputRef}
                 autoFocus
@@ -204,7 +204,7 @@ export default function GlobalSearch() {
                         i === active ? 'bg-brand-50' : 'hover:bg-sand-50'
                       )}
                     >
-                      <span className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-lg', i === active ? 'bg-white text-brand-600' : 'bg-sand-100 text-slate-500')}>
+                      <span className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-lg', i === active ? 'bg-surface text-link' : 'bg-sand-100 text-slate-500')}>
                         <item.icon className="h-4 w-4" />
                       </span>
                       <span className="min-w-0 flex-1">

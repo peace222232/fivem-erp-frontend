@@ -5,6 +5,7 @@ import { useAuth } from '@/context/AuthContext';
 import { initialsOf } from '@/lib/utils';
 import { titleForPath } from './navigation';
 import GlobalSearch from '@/components/GlobalSearch';
+import ThemeToggle from '@/components/ThemeToggle';
 
 const today = () =>
   new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
@@ -24,6 +25,7 @@ export default function Topbar({ onMenu }) {
       </div>
 
       <GlobalSearch />
+      <ThemeToggle />
 
       <div className="flex items-center gap-3">
         <div className="hidden text-right leading-tight sm:block">

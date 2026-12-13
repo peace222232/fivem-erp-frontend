@@ -4,6 +4,7 @@ import {
   AlertTriangle, Boxes, CalendarCheck, CheckCircle2, Clock, PackageOpen, Plus, Truck, Warehouse,
 } from 'lucide-react';
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { useTheme } from '@/lib/theme';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Table, THead, TBody, TR, TH, TD } from '@/components/ui/table';
@@ -67,8 +68,19 @@ function Kpi({ icon: Icon, tone, label, value, note, noteTone, to }) {
   return to ? <Link to={to} className="block">{body}</Link> : body;
 }
 
+// Chart colours for each look (the chart draws in SVG, so it can't read the page's colour list).
+const CHART = {
+  light: { grid: '#EDE6D8', tick: '#64748b', cursor: '#F4EEE2', current: '#185FA5', bar: '#B5D4F4', tooltip: undefined, item: undefined },
+  dark: {
+    grid: '#1F3A57', tick: '#8BA3BC', cursor: '#182E46', current: '#4E9BE6', bar: '#2D5F92',
+    tooltip: { backgroundColor: '#13263B', border: '1px solid #2B4A6B', borderRadius: 8, color: '#E6EEF6' },
+    item: { color: '#E6EEF6' },
+  },
+};
+
 export default function Dashboard() {
   const { user } = useAuth();
+  const chartColors = CHART[useTheme()];
   const navigate = useNavigate();
   const [stats, setStats] = useState(null);
   const [error, setError] = useState('');
@@ -98,7 +110,7 @@ export default function Dashboard() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="font-display text-2xl text-brand-900 sm:text-3xl">
-            {greeting()}, <span className="text-brand-600">{firstName}</span>
+            {greeting()}, <span className="text-link">{firstName}</span>
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">Here&apos;s what&apos;s happening at FIVEM today.</p>
         </div>
@@ -112,7 +124,7 @@ export default function Dashboard() {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Kpi icon={Clock} tone="bg-amber-50 text-amber-700" label="Pending bookings" value={stats?.pendingBookings}
           note="Waiting for action" to={`${BOOKINGS}?status=Pending`} />
-        <Kpi icon={CalendarCheck} tone="bg-brand-50 text-brand-700" label="Bookings this month" value={thisMonth}
+        <Kpi icon={CalendarCheck} tone="bg-brand-50 text-link-strong" label="Bookings this month" value={thisMonth}
           note={monthNote} to={BOOKINGS} />
         <Kpi icon={Boxes} tone="bg-emerald-50 text-emerald-700" label="Containers available" value={stats?.containersAvailable}
           note={stats ? `In ${stats.depotsWithStock} depot${stats.depotsWithStock === 1 ? '' : 's'}` : null} to="/masters/containers" />
@@ -204,7 +216,7 @@ export default function Dashboard() {
         <Card className="xl:col-span-3">
           <CardHeader className="flex flex-row items-center justify-between space-y-0">
             <CardTitle>Recent bookings</CardTitle>
-            <Link to={BOOKINGS} className="text-xs font-medium text-brand-600 hover:underline">View all</Link>
+            <Link to={BOOKINGS} className="text-xs font-medium text-link hover:underline">View all</Link>
           </CardHeader>
           <CardContent className="px-0">
             <div className="overflow-x-auto">
@@ -255,12 +267,12 @@ export default function Dashboard() {
             <div className="h-64">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={chart} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#EDE6D8" />
-                  <XAxis dataKey="month" interval={0} tick={{ fontSize: 12, fill: '#64748b' }} tickLine={false} axisLine={false} />
-                  <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: '#64748b' }} tickLine={false} axisLine={false} domain={[0, 'auto']} />
-                  <Tooltip cursor={{ fill: '#F4EEE2' }} />
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={chartColors.grid} />
+                  <XAxis dataKey="month" interval={0} tick={{ fontSize: 12, fill: chartColors.tick }} tickLine={false} axisLine={false} />
+                  <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: chartColors.tick }} tickLine={false} axisLine={false} domain={[0, 'auto']} />
+                  <Tooltip cursor={{ fill: chartColors.cursor }} contentStyle={chartColors.tooltip} itemStyle={chartColors.item} />
                   <Bar dataKey="bookings" name="Bookings" radius={[6, 6, 0, 0]}>
-                    {chart.map((m) => <Cell key={m.month} fill={m.current ? '#185FA5' : '#B5D4F4'} />)}
+                    {chart.map((m) => <Cell key={m.month} fill={m.current ? chartColors.current : chartColors.bar} />)}
                   </Bar>
                 </BarChart>
               </ResponsiveContainer>
@@ -273,7 +285,7 @@ export default function Dashboard() {
       <Card>
         <CardHeader className="flex flex-row items-center justify-between space-y-0">
           <CardTitle>Recent Depot Out</CardTitle>
-          <Link to={DEPOT_OUT} className="text-xs font-medium text-brand-600 hover:underline">Open Depot Out</Link>
+          <Link to={DEPOT_OUT} className="text-xs font-medium text-link hover:underline">Open Depot Out</Link>
         </CardHeader>
         <CardContent className="px-0 pb-2">
           {recentOut.length ? (
@@ -285,7 +297,7 @@ export default function Dashboard() {
                     <span className="font-mono">{c.containerNo}</span>{' '}
                     <span className="text-xs text-muted-foreground">({c.sizeType})</span> for{' '}
                     {c.bookingId ? (
-                      <button type="button" className="font-mono text-brand-600 hover:underline" onClick={() => navigate(`${DEPOT_OUT}?booking=${c.bookingId}`)}>
+                      <button type="button" className="font-mono text-link hover:underline" onClick={() => navigate(`${DEPOT_OUT}?booking=${c.bookingId}`)}>
                         {c.bookingNo}
                       </button>
                     ) : c.bookingNo}

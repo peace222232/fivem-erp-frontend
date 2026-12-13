@@ -2,7 +2,7 @@ import { forwardRef } from 'react';
 import { cn } from '@/lib/utils';
 
 const fieldClass =
-  'flex h-9 w-full rounded-lg border border-input bg-white px-3 py-1 text-sm transition-colors ' +
+  'flex h-9 w-full rounded-lg border border-input bg-surface px-3 py-1 text-sm transition-colors ' +
   'placeholder:text-muted-foreground/80 focus-visible:border-brand-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-100 ' +
   'disabled:cursor-not-allowed disabled:bg-muted disabled:opacity-70';
 

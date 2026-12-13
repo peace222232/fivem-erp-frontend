@@ -26,7 +26,7 @@ export function ToastProvider({ children }) {
           <div
             key={t.id}
             className={cn(
-              'flex items-start gap-2 rounded-md border bg-white p-3 text-sm shadow-lg',
+              'flex items-start gap-2 rounded-md border bg-surface p-3 text-sm shadow-lg',
               t.type === 'error' ? 'border-red-200' : 'border-emerald-200'
             )}
           >

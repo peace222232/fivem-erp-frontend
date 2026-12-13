@@ -41,7 +41,7 @@ function RouteStrip({ booking }) {
             <span
               className={cn(
                 'flex h-8 w-8 items-center justify-center rounded-full ring-4',
-                s.main ? 'bg-brand-600 text-white ring-brand-50' : 'bg-white text-brand-600 ring-sand-100 border border-brand-200'
+                s.main ? 'bg-brand-600 text-white ring-brand-50' : 'bg-surface text-link ring-sand-100 border border-brand-200'
               )}
             >
               {s.main ? <Anchor className="h-4 w-4" /> : <MapPin className="h-3.5 w-3.5" />}
@@ -127,7 +127,7 @@ export default function BookingOverview() {
 
   return (
     <div className="space-y-6">
-      <Link to={BOOKING_BASE} className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-brand-700">
+      <Link to={BOOKING_BASE} className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-link-strong">
         <ArrowLeft className="h-4 w-4" /> All bookings
       </Link>
 
@@ -186,7 +186,7 @@ export default function BookingOverview() {
               <Card key={l._id}>
                 <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
                   <CardTitle className="flex items-center gap-2">
-                    <Ship className="h-4 w-4 text-brand-600" />
+                    <Ship className="h-4 w-4 text-link" />
                     Line {l.no}: {l.quantity} × {l.size}{l.containerType} {l.containerStatus}
                   </CardTitle>
                   {b.status !== 'Cancelled' && <ContainerBlocks quantity={l.quantity} out={l.outCount} />}
@@ -238,12 +238,12 @@ export default function BookingOverview() {
           </Card>
 
           <Card>
-            <CardHeader><CardTitle className="flex items-center gap-2"><History className="h-4 w-4 text-brand-600" /> Activity</CardTitle></CardHeader>
+            <CardHeader><CardTitle className="flex items-center gap-2"><History className="h-4 w-4 text-link" /> Activity</CardTitle></CardHeader>
             <CardContent>
               <ol className="relative space-y-4 border-l border-sand-300 pl-5">
                 {activity.map((a, i) => (
                   <li key={i} className="relative">
-                    <span className="absolute -left-[29px] flex h-6 w-6 items-center justify-center rounded-full bg-white text-brand-600 ring-1 ring-sand-300">
+                    <span className="absolute -left-[29px] flex h-6 w-6 items-center justify-center rounded-full bg-surface text-link ring-1 ring-sand-300">
                       <a.icon className="h-3.5 w-3.5" />
                     </span>
                     <div className="text-sm text-slate-700">{a.text}</div>

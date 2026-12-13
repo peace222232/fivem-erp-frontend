@@ -24,13 +24,13 @@ export function Dialog({ open, onClose, title, description, children, footer, cl
     // body scrolls, so the title and the footer buttons always stay visible (a centred, scrolling
     // overlay hid the top of tall forms and left repaint ghosts of the page behind in Chrome).
     <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4">
-      <div className="absolute inset-0 bg-brand-900/40 backdrop-blur-[1px]" onClick={onClose} aria-hidden="true" />
+      <div className="absolute inset-0 bg-deep/40 dark:bg-black/60 backdrop-blur-[1px]" onClick={onClose} aria-hidden="true" />
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="dialog-title"
         className={cn(
-          'relative z-10 flex max-h-full w-full max-w-lg flex-col overflow-hidden rounded-2xl bg-white shadow-xl',
+          'relative z-10 flex max-h-full w-full max-w-lg flex-col overflow-hidden rounded-2xl bg-surface shadow-xl',
           className
         )}
       >

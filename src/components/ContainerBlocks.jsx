@@ -19,7 +19,7 @@ export default function ContainerBlocks({ label, quantity = 0, out = 0, classNam
               key={i}
               className={cn(
                 'h-3 w-3 rounded-[3px] border',
-                i < out ? (done ? 'border-emerald-500 bg-emerald-500' : 'border-brand-600 bg-brand-600') : 'border-sand-300 bg-white'
+                i < out ? (done ? 'border-emerald-500 bg-emerald-500' : 'border-brand-600 bg-brand-600') : 'border-sand-300 bg-surface'
               )}
             />
           ))}
