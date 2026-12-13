@@ -1,16 +1,16 @@
 import { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { FileDown, FileText, Loader2, CalendarCheck } from 'lucide-react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { FileDown, FileText, Loader2, CalendarCheck, X } from 'lucide-react';
 import { Table, THead, TBody, TR, TH, TD } from '@/components/ui/table';
 import { ConfirmDialog } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Input, Select } from '@/components/ui/input';
+import { Input } from '@/components/ui/input';
 import { StatusPill } from '@/components/ui/badge';
 import { useToast } from '@/components/ui/toast';
 import { useAuth } from '@/context/AuthContext';
 import http, { resource } from '@/api/http';
 import { useMasterList } from '@/hooks/useMasterList';
-import { apiError } from '@/lib/utils';
+import { apiError, cn } from '@/lib/utils';
 import { BOOKING_STATUSES, containerSummary, fmtDate } from '@/lib/booking';
 import { exportBookings } from '@/lib/bookingExcel';
 import { downloadCro } from '@/lib/croPdf';
@@ -18,12 +18,22 @@ import MasterShell from '@/components/master/MasterShell';
 import RowActions from '@/components/master/RowActions';
 import BookingTabs, { BOOKING_BASE } from './BookingTabs';
 import EmptyState from '@/components/ui/empty-state';
+import ContainerBlocks from '@/components/ContainerBlocks';
+
+const CHIP_TONE = {
+  '': 'bg-brand-600 text-white border-brand-600',
+  Pending: 'bg-amber-50 text-amber-800 border-amber-300',
+  Done: 'bg-emerald-50 text-emerald-800 border-emerald-300',
+  Cancelled: 'bg-red-50 text-red-700 border-red-300',
+};
 
 export default function BookingSearch() {
   const navigate = useNavigate();
   const toast = useToast();
   const { isAdmin } = useAuth();
-  const [filters, setFilters] = useState({ from: '', to: '', status: '' });
+  const [urlParams] = useSearchParams();
+  const startStatus = BOOKING_STATUSES.includes(urlParams.get('status')) ? urlParams.get('status') : '';
+  const [filters, setFilters] = useState({ from: '', to: '', status: startStatus });
 
   const params = useMemo(
     () => Object.fromEntries(Object.entries(filters).filter(([, v]) => v)),
@@ -36,6 +46,7 @@ export default function BookingSearch() {
   const list = useMasterList(api);
 
   const [exporting, setExporting] = useState(false);
+  const [exportingTicked, setExportingTicked] = useState(false);
   // Ticked bookings for the PDF (CRO) button, in the order they were ticked. Kept across pages.
   const [ticked, setTicked] = useState([]);
   const [makingPdf, setMakingPdf] = useState(false);
@@ -46,6 +57,11 @@ export default function BookingSearch() {
     setFilters((f) => ({ ...f, [k]: e.target.value }));
     list.setPage(1);
   };
+  const setStatus = (status) => {
+    setFilters((f) => ({ ...f, status }));
+    list.setPage(1);
+  };
+  const counts = list.statusCounts || {};
   const datesWrong = filters.from && filters.to && filters.to < filters.from;
 
   const toExcel = async () => {
@@ -62,6 +78,24 @@ export default function BookingSearch() {
       toast.error(apiError(err, 'Could not export'));
     } finally {
       setExporting(false);
+    }
+  };
+
+  // Excel of the ticked bookings only (the toolbar Excel button exports everything that matches the filters).
+  const tickedToExcel = async () => {
+    setExportingTicked(true);
+    try {
+      const { data } = await http.get('/bookings', { params: { ids: ticked.join(','), all: 1 } });
+      if (!data.data.length) {
+        toast.error('Those bookings no longer exist');
+        return;
+      }
+      await exportBookings(data.data);
+      toast.success(`${data.data.length} booking(s) exported`);
+    } catch (err) {
+      toast.error(apiError(err, 'Could not export'));
+    } finally {
+      setExportingTicked(false);
     }
   };
 
@@ -99,7 +133,7 @@ export default function BookingSearch() {
   };
 
   return (
-    <div>
+    <div className={cn(ticked.length > 0 && 'pb-24')}>
       <BookingTabs active="search" onGo={navigate} />
 
       <div className="mb-3 flex flex-wrap items-end gap-3">
@@ -111,19 +145,36 @@ export default function BookingSearch() {
           <span className="block text-xs font-medium text-slate-700">To Date</span>
           <Input type="date" value={filters.to} onChange={setFilter('to')} className="w-40" min={filters.from || undefined} />
         </label>
-        <label className="space-y-1">
-          <span className="block text-xs font-medium text-slate-700">Status</span>
-          <Select value={filters.status} onChange={setFilter('status')} className="w-36">
-            <option value="">All</option>
-            {BOOKING_STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
-          </Select>
-        </label>
-        {(filters.from || filters.to || filters.status) && (
-          <Button variant="ghost" size="sm" onClick={() => { setFilters({ from: '', to: '', status: '' }); list.setPage(1); }}>
-            Clear filters
+        {(filters.from || filters.to) && (
+          <Button variant="ghost" size="sm" onClick={() => { setFilters((f) => ({ ...f, from: '', to: '' })); list.setPage(1); }}>
+            Clear dates
           </Button>
         )}
         {datesWrong && <p className="pb-2 text-xs text-red-600">To Date is before From Date.</p>}
+      </div>
+
+      <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label="Filter by status">
+        {['', ...BOOKING_STATUSES].map((st) => {
+          const active = filters.status === st;
+          const n = counts[st || 'All'];
+          return (
+            <button
+              key={st || 'all'}
+              type="button"
+              onClick={() => setStatus(st)}
+              aria-pressed={active}
+              className={cn(
+                'inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors',
+                active ? CHIP_TONE[st] : 'border-sand-300 bg-white text-slate-600 hover:border-sand-300 hover:bg-sand-50'
+              )}
+            >
+              {st || 'All'}
+              <span className={cn('rounded-full px-1.5 text-xs tabular-nums', active ? 'bg-white/25' : 'bg-sand-100 text-slate-500')}>
+                {n ?? 0}
+              </span>
+            </button>
+          );
+        })}
       </div>
 
       <MasterShell
@@ -133,19 +184,12 @@ export default function BookingSearch() {
         onAdd={() => navigate(`${BOOKING_BASE}/new`)}
         actions={
           <>
-            {ticked.length > 0 && (
-              <Button variant="ghost" size="sm" onClick={() => setTicked([])}>Clear ticks</Button>
-            )}
             <Button
               variant="outline"
-              onClick={toPdf}
-              disabled={makingPdf || ticked.length === 0}
-              title={ticked.length ? 'Download the Container Release Order for the ticked bookings' : 'Tick one or more bookings first'}
+              onClick={toExcel}
+              disabled={exporting || list.total === 0}
+              title="Export every booking that matches the filters"
             >
-              {makingPdf ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileText className="h-4 w-4" />}
-              PDF{ticked.length ? ` (${ticked.length})` : ''}
-            </Button>
-            <Button variant="outline" onClick={toExcel} disabled={exporting || list.total === 0}>
               {exporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileDown className="h-4 w-4" />} Excel
             </Button>
           </>
@@ -181,7 +225,7 @@ export default function BookingSearch() {
               {list.data.map((b) => {
                 const first = b.lines[0];
                 return (
-                  <TR key={b._id} className="cursor-pointer" onClick={() => navigate(`${BOOKING_BASE}/${b._id}`)}>
+                  <TR key={b._id} className={cn('cursor-pointer', ticked.includes(b._id) && 'bg-brand-50/60 hover:bg-brand-50')} onClick={() => navigate(`${BOOKING_BASE}/${b._id}`)}>
                     <TD onClick={(e) => e.stopPropagation()}>
                       <input
                         type="checkbox"
@@ -214,7 +258,22 @@ export default function BookingSearch() {
                         </>
                       ) : '—'}
                     </TD>
-                    <TD className="min-w-[7rem] whitespace-normal text-xs">{containerSummary(b.lines) || '—'}</TD>
+                    <TD className="min-w-[9rem]">
+                      {b.status === 'Cancelled' || !b.lines.length ? (
+                        <span className="text-xs text-muted-foreground">{containerSummary(b.lines) || '—'}</span>
+                      ) : (
+                        <div className="space-y-1">
+                          {b.lines.map((l) => (
+                            <ContainerBlocks
+                              key={l._id}
+                              label={`${l.size}${l.containerType}`}
+                              quantity={l.quantity}
+                              out={b.depotOut?.[l._id] || 0}
+                            />
+                          ))}
+                        </div>
+                      )}
+                    </TD>
                     <TD><StatusPill status={b.status} /></TD>
                     <TD>{b.rateAgreedBy?.name || '—'}</TD>
                   </TR>
@@ -224,9 +283,9 @@ export default function BookingSearch() {
                 <tr>
                   <td colSpan={11} className="p-0">
                     <EmptyState icon={CalendarCheck}>
-                    {list.search || params.from || params.to || params.status
-                      ? 'No bookings match these filters.'
-                      : 'No bookings yet. Click ADD NEW to create one.'}
+                      {list.search || params.from || params.to || params.status
+                        ? 'No bookings match these filters.'
+                        : 'No bookings yet. Click ADD NEW to create one.'}
                     </EmptyState>
                   </td>
                 </tr>
@@ -235,6 +294,36 @@ export default function BookingSearch() {
           </Table>
         </div>
       </MasterShell>
+
+      {ticked.length > 0 && (
+        <div
+          role="region"
+          aria-label="Ticked bookings"
+          className="fixed bottom-6 left-1/2 z-40 flex w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 items-center gap-2 rounded-2xl bg-brand-900 px-3 py-3 text-white shadow-xl shadow-brand-900/25 sm:px-4"
+        >
+          <span className="mr-auto whitespace-nowrap text-sm">
+            <span className="mr-1.5 inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-white px-1.5 text-xs font-semibold text-brand-900">
+              {ticked.length}
+            </span>
+            <span className="hidden sm:inline">booking{ticked.length === 1 ? '' : 's'} </span>ticked
+          </span>
+          <Button size="sm" onClick={toPdf} disabled={makingPdf} className="bg-white text-brand-900 hover:bg-brand-50">
+            {makingPdf ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileText className="h-4 w-4" />} CRO PDF
+          </Button>
+          <Button size="sm" onClick={tickedToExcel} disabled={exportingTicked} className="bg-white/10 text-white hover:bg-white/20">
+            {exportingTicked ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileDown className="h-4 w-4" />} Excel
+          </Button>
+          <button
+            type="button"
+            onClick={() => setTicked([])}
+            className="rounded-lg p-1.5 text-white/70 hover:bg-white/10 hover:text-white"
+            aria-label="Clear ticks"
+            title="Clear ticks"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      )}
 
       <ConfirmDialog
         open={Boolean(toDelete)}
