@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Loader2, Search, X } from 'lucide-react';
+import { Loader2, Search, X, Handshake } from 'lucide-react';
 import { Table, THead, TBody, TR, TH, TD } from '@/components/ui/table';
 import { Dialog, ConfirmDialog } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -12,6 +12,7 @@ import { apiError } from '@/lib/utils';
 import MasterShell from '@/components/master/MasterShell';
 import FormField from '@/components/master/FormField';
 import RowActions from '@/components/master/RowActions';
+import EmptyState from '@/components/ui/empty-state';
 
 const CODE_RE = /^[A-Z0-9][A-Z0-9 -]{0,11}$/;
 const EMPTY = { agentCode: '', agentName: '', ports: [] };
@@ -264,8 +265,10 @@ export default function AgentMaster() {
             ))}
             {!list.loading && list.data.length === 0 && (
               <tr>
-                <td colSpan={4} className="py-12 text-center text-sm text-muted-foreground">
+                <td colSpan={4} className="p-0">
+                  <EmptyState icon={Handshake}>
                   {list.search ? 'No agent matches your search.' : 'No agents yet. Click ADD NEW to create one.'}
+                  </EmptyState>
                 </td>
               </tr>
             )}

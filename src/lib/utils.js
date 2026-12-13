@@ -13,3 +13,13 @@ export const apiError = (err, fallback = 'Something went wrong') => {
   }
   return err?.message || fallback;
 };
+
+/** "Rahul Verma" → "RV" (for avatar circles). */
+export const initialsOf = (name) =>
+  (name || '?')
+    .trim()
+    .split(/\s+/)
+    .map((p) => p[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase();

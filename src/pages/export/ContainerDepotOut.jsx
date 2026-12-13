@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Loader2, RefreshCw } from 'lucide-react';
+import { Loader2, RefreshCw, PackageOpen } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input, Select } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
+import { Badge, StatusPill } from '@/components/ui/badge';
 import { Table, THead, TBody, TR, TH, TD } from '@/components/ui/table';
 import SearchSelect from '@/components/ui/search-select';
 import FormField from '@/components/master/FormField';
@@ -12,6 +12,7 @@ import { useToast } from '@/components/ui/toast';
 import http from '@/api/http';
 import { apiError, cn } from '@/lib/utils';
 import { fmtDate, todayISO } from '@/lib/booking';
+import EmptyState from '@/components/ui/empty-state';
 
 const lineLabel = (l) =>
   `Line ${l.no}: ${l.quantity} × ${l.size}${l.containerType}` +
@@ -60,7 +61,9 @@ function ContainerList({ rows, saving, onTick, tickLabel, dateKey, dateLabel, em
           })}
           {!rows.length && (
             <tr>
-              <td colSpan={4} className="py-8 text-center text-sm text-muted-foreground">{empty}</td>
+              <td colSpan={4} className="p-0">
+                <EmptyState icon={PackageOpen}>{empty}</EmptyState>
+              </td>
             </tr>
           )}
         </TBody>
@@ -256,7 +259,7 @@ export default function ContainerDepotOut() {
                 <Detail label="Booking Date">{fmtDate(booking.bookingDate)}</Detail>
                 <Detail label="DO No / Ref No">{booking.doNo} / {booking.refNo}</Detail>
                 <Detail label="Status">
-                  <Badge variant={booking.status === 'Cancelled' ? 'danger' : 'default'}>{booking.status}</Badge>
+                  <StatusPill status={booking.status} />
                 </Detail>
                 <Detail label="Booking Party">{booking.bookingParty?.partyName}</Detail>
                 <Detail label="Port of Loading">{pol && `${pol.name} (${pol.code})`}</Detail>

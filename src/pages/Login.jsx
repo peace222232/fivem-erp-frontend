@@ -1,16 +1,23 @@
 import { useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { Anchor, Loader2 } from 'lucide-react';
+import { Box, Eye, EyeOff, FileCheck2, Info, Loader2, Lock, Mail, Ship } from 'lucide-react';
+import BrandMark from '@/components/BrandMark';
 import { Button } from '@/components/ui/button';
-import { Input, Label } from '@/components/ui/input';
+import { Label } from '@/components/ui/input';
 import { useAuth } from '@/context/AuthContext';
-import { apiError } from '@/lib/utils';
+import { apiError, cn } from '@/lib/utils';
+
+const iconField =
+  'flex h-11 w-full rounded-xl border border-input bg-white pl-10 pr-3 text-sm transition-colors ' +
+  'placeholder:text-muted-foreground/80 focus-visible:border-brand-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-100';
 
 export default function Login() {
   const { user, login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [form, setForm] = useState({ email: '', password: '' });
+  const [showPassword, setShowPassword] = useState(false);
+  const [forgotHelp, setForgotHelp] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -32,56 +39,102 @@ export default function Login() {
 
   return (
     <div className="flex min-h-screen">
-      <div className="hidden flex-1 flex-col justify-between bg-navy-900 p-12 text-white lg:flex">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-md bg-sky-500">
-            <Anchor className="h-6 w-6" />
-          </div>
-          <span className="text-xl font-bold tracking-wide">FIVEM SHIPPING</span>
-        </div>
-        <div>
-          <h2 className="text-3xl font-semibold leading-tight">NVOCC Logistics ERP</h2>
-          <p className="mt-3 max-w-md text-slate-300">
-            Bookings, Bills of Lading, quotations and invoicing for your ocean freight business, in one place.
+      {/* Brand side (large screens) */}
+      <div className="relative hidden flex-1 flex-col overflow-hidden bg-gradient-to-br from-[#2E4A66] via-[#16304A] to-[#0C2033] p-12 text-white lg:flex">
+        <div className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-brand-400/10" aria-hidden="true" />
+        <div className="pointer-events-none absolute -bottom-32 -left-20 h-96 w-96 rounded-full bg-brand-200/5" aria-hidden="true" />
+        <BrandMark light />
+        <div className="relative mt-auto max-w-lg">
+          <h2 className="text-5xl font-bold leading-tight">
+            Book faster.
+            <span className="block text-brand-200">Ship smarter.</span>
+          </h2>
+          <p className="mt-5 text-lg leading-relaxed text-brand-100/90">
+            Bookings, depot out, CROs and Bills of Lading for your ocean freight business, in one place.
           </p>
+          <div className="mt-8 flex flex-wrap gap-6 text-sm text-brand-100/90">
+            <span className="flex items-center gap-2"><Ship className="h-4 w-4" /> Bookings</span>
+            <span className="flex items-center gap-2"><Box className="h-4 w-4" /> Containers</span>
+            <span className="flex items-center gap-2"><FileCheck2 className="h-4 w-4" /> CRO and BL</span>
+          </div>
         </div>
-        <p className="text-xs text-slate-500">© {new Date().getFullYear()} FIVEM SHIPPING</p>
+        <p className="relative mt-12 text-xs text-brand-200/60">
+          © {new Date().getFullYear()} FIVEM Shipping Agency Pvt. Ltd.
+        </p>
       </div>
 
-      <div className="flex flex-1 items-center justify-center p-6">
-        <form onSubmit={submit} className="w-full max-w-sm space-y-5">
+      {/* Sign-in side */}
+      <div className="flex flex-1 items-center justify-center bg-sand-50 p-6">
+        <form onSubmit={submit} className="w-full max-w-md space-y-6">
+          <BrandMark compact className="mb-8 lg:hidden" />
           <div>
-            <h1 className="text-2xl font-semibold">Sign in</h1>
-            <p className="mt-1 text-sm text-muted-foreground">Use your FIVEM SHIPPING staff account.</p>
+            <h1 className="text-3xl font-bold text-brand-900">Welcome back to FIVEM</h1>
+            <p className="mt-2 text-sm text-muted-foreground">Sign in to your staff account.</p>
           </div>
 
           {error && (
-            <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div>
+            <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">{error}</div>
           )}
 
-          <div className="space-y-1.5">
-            <Label htmlFor="email">Email</Label>
-            <Input
-              id="email"
-              type="email"
-              autoComplete="username"
-              required
-              value={form.email}
-              onChange={(e) => setForm({ ...form, email: e.target.value })}
-            />
+          <div className="space-y-2">
+            <Label htmlFor="email" className="text-sm text-brand-900">Email address</Label>
+            <div className="relative">
+              <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <input
+                id="email"
+                type="email"
+                autoComplete="username"
+                required
+                placeholder="name@company.com"
+                className={iconField}
+                value={form.email}
+                onChange={(e) => setForm({ ...form, email: e.target.value })}
+              />
+            </div>
           </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="password">Password</Label>
-            <Input
-              id="password"
-              type="password"
-              autoComplete="current-password"
-              required
-              value={form.password}
-              onChange={(e) => setForm({ ...form, password: e.target.value })}
-            />
+
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <Label htmlFor="password" className="text-sm text-brand-900">Password</Label>
+              <button
+                type="button"
+                onClick={() => setForgotHelp((v) => !v)}
+                className="text-xs font-medium text-brand-600 hover:text-brand-800 hover:underline"
+                aria-expanded={forgotHelp}
+              >
+                Forgot password?
+              </button>
+            </div>
+            <div className="relative">
+              <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <input
+                id="password"
+                type={showPassword ? 'text' : 'password'}
+                autoComplete="current-password"
+                required
+                placeholder="Enter your password"
+                className={cn(iconField, 'pr-11')}
+                value={form.password}
+                onChange={(e) => setForm({ ...form, password: e.target.value })}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((v) => !v)}
+                className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-slate-400 hover:bg-sand-100 hover:text-brand-900"
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+              >
+                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            </div>
+            {forgotHelp && (
+              <p className="flex items-start gap-2 rounded-xl bg-brand-50 px-3 py-2 text-xs text-brand-800">
+                <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                Ask your administrator to reset your password.
+              </p>
+            )}
           </div>
-          <Button type="submit" className="w-full" disabled={busy}>
+
+          <Button type="submit" className="h-11 w-full rounded-xl text-base" disabled={busy}>
             {busy && <Loader2 className="h-4 w-4 animate-spin" />}
             Sign in
           </Button>

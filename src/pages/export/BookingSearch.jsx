@@ -1,22 +1,23 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FileDown, FileText, Loader2 } from 'lucide-react';
+import { FileDown, FileText, Loader2, CalendarCheck } from 'lucide-react';
 import { Table, THead, TBody, TR, TH, TD } from '@/components/ui/table';
 import { ConfirmDialog } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input, Select } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
+import { StatusPill } from '@/components/ui/badge';
 import { useToast } from '@/components/ui/toast';
 import { useAuth } from '@/context/AuthContext';
 import http, { resource } from '@/api/http';
 import { useMasterList } from '@/hooks/useMasterList';
 import { apiError } from '@/lib/utils';
-import { BOOKING_STATUSES, STATUS_BADGE, containerSummary, fmtDate } from '@/lib/booking';
+import { BOOKING_STATUSES, containerSummary, fmtDate } from '@/lib/booking';
 import { exportBookings } from '@/lib/bookingExcel';
 import { downloadCro } from '@/lib/croPdf';
 import MasterShell from '@/components/master/MasterShell';
 import RowActions from '@/components/master/RowActions';
 import BookingTabs, { BOOKING_BASE } from './BookingTabs';
+import EmptyState from '@/components/ui/empty-state';
 
 export default function BookingSearch() {
   const navigate = useNavigate();
@@ -214,17 +215,19 @@ export default function BookingSearch() {
                       ) : '—'}
                     </TD>
                     <TD className="min-w-[7rem] whitespace-normal text-xs">{containerSummary(b.lines) || '—'}</TD>
-                    <TD><Badge variant={STATUS_BADGE[b.status]}>{b.status}</Badge></TD>
+                    <TD><StatusPill status={b.status} /></TD>
                     <TD>{b.rateAgreedBy?.name || '—'}</TD>
                   </TR>
                 );
               })}
               {!list.loading && list.data.length === 0 && (
                 <tr>
-                  <td colSpan={11} className="py-12 text-center text-sm text-muted-foreground">
+                  <td colSpan={11} className="p-0">
+                    <EmptyState icon={CalendarCheck}>
                     {list.search || params.from || params.to || params.status
-                      ? 'No Records Found.'
+                      ? 'No bookings match these filters.'
                       : 'No bookings yet. Click ADD NEW to create one.'}
+                    </EmptyState>
                   </td>
                 </tr>
               )}

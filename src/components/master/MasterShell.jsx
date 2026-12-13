@@ -15,9 +15,9 @@ export default function MasterShell({ title, list, onAdd, searchPlaceholder, act
 
   return (
     <Card className="overflow-hidden">
-      <div className="flex flex-col gap-3 border-b bg-slate-50 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 border-b bg-sand-50 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-2">
-          <h2 className="text-base font-semibold text-slate-800">{title}</h2>
+          <h2 className="font-display text-lg text-brand-900">{title}</h2>
           {loading && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
         </div>
         <div className="flex flex-wrap items-center gap-2">

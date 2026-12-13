@@ -3,25 +3,26 @@
 @tailwind utilities;
 
 @layer base {
+  /* FIVEM look: warm cream page, white cards, FIVEM blue for actions, coral for urgent things. */
   :root {
-    --background: 210 33% 98%;
-    --foreground: 222 47% 11%;
+    --background: 40 52% 97%;
+    --foreground: 210 35% 14%;
     --card: 0 0% 100%;
-    --card-foreground: 222 47% 11%;
-    --primary: 214 70% 30%;
-    --primary-foreground: 210 40% 98%;
-    --secondary: 210 40% 96%;
-    --secondary-foreground: 222 47% 11%;
-    --muted: 210 40% 96%;
-    --muted-foreground: 215 16% 45%;
-    --accent: 210 40% 94%;
-    --accent-foreground: 222 47% 11%;
-    --destructive: 0 72% 51%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 214 32% 89%;
-    --input: 214 32% 85%;
-    --ring: 214 70% 40%;
-    --radius: 0.5rem;
+    --card-foreground: 210 35% 14%;
+    --primary: 209 75% 37%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 40 45% 93%;
+    --secondary-foreground: 210 35% 14%;
+    --muted: 40 45% 93%;
+    --muted-foreground: 40 4% 40%;
+    --accent: 40 45% 94%;
+    --accent-foreground: 210 35% 14%;
+    --destructive: 0 65% 48%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 40 35% 89%;
+    --input: 40 30% 84%;
+    --ring: 209 75% 45%;
+    --radius: 0.625rem;
   }
 
   * {

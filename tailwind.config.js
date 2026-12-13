@@ -21,6 +21,33 @@ export default {
           800: '#12294b',
           700: '#1b365f',
         },
+        // FIVEM blue (from the logo), the warm sand of the page, and coral for urgent things.
+        brand: {
+          50: '#E6F1FB',
+          100: '#B5D4F4',
+          200: '#85B7EB',
+          400: '#378ADD',
+          600: '#185FA5',
+          700: '#124B85',
+          800: '#0C447C',
+          900: '#0C2D48',
+        },
+        sand: {
+          50: '#FCFAF6',
+          100: '#F4EEE2',
+          200: '#EDE6D8',
+          300: '#E0D6C3',
+        },
+        coral: {
+          50: '#FAECE7',
+          100: '#F5C4B3',
+          400: '#D85A30',
+          600: '#993C1D',
+        },
+      },
+      fontFamily: {
+        // Serif for greetings and page headings; nothing to download.
+        display: ['"Iowan Old Style"', '"Palatino Linotype"', 'Palatino', 'Georgia', 'serif'],
       },
       borderRadius: {
         lg: 'var(--radius)',

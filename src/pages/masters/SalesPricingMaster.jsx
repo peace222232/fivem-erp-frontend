@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Loader2 } from 'lucide-react';
+import { Loader2, BadgeIndianRupee } from 'lucide-react';
 import { Table, THead, TBody, TR, TH, TD } from '@/components/ui/table';
 import { Dialog, ConfirmDialog } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -13,6 +13,7 @@ import { apiError } from '@/lib/utils';
 import MasterShell from '@/components/master/MasterShell';
 import FormField from '@/components/master/FormField';
 import RowActions from '@/components/master/RowActions';
+import EmptyState from '@/components/ui/empty-state';
 
 export const ROLE_OPTIONS = [
   { value: 'Salesperson', label: 'Salesperson', badge: 'default' },
@@ -179,8 +180,10 @@ export default function SalesPricingMaster() {
             ))}
             {!list.loading && list.data.length === 0 && (
               <tr>
-                <td colSpan={6} className="py-12 text-center text-sm text-muted-foreground">
+                <td colSpan={6} className="p-0">
+                  <EmptyState icon={BadgeIndianRupee}>
                   {list.search ? 'No one matches your search.' : 'No salespersons or pricing persons yet. Click ADD NEW to create one.'}
+                  </EmptyState>
                 </td>
               </tr>
             )}

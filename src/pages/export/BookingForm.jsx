@@ -4,7 +4,7 @@ import { FilePlus2, Loader2, Pencil, Plus, Save, Trash2, X } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input, Select } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
+import { StatusPill } from '@/components/ui/badge';
 import { ConfirmDialog } from '@/components/ui/dialog';
 import { Table, THead, TBody, TR, TH, TD } from '@/components/ui/table';
 import SearchSelect from '@/components/ui/search-select';
@@ -14,7 +14,7 @@ import { useAuth } from '@/context/AuthContext';
 import http from '@/api/http';
 import { apiError, cn } from '@/lib/utils';
 import {
-  BL_PREFIX_LINE, BOOKING_STATUSES, DO_NO_RE, LEGS, PAYMODES, STATUS_BADGE, TARIFFS,
+  BL_PREFIX_LINE, BOOKING_STATUSES, DO_NO_RE, LEGS, PAYMODES, TARIFFS,
   bookingToForm, fmtDate, newBooking, newLine,
 } from '@/lib/booking';
 import BookingTabs, { BOOKING_BASE } from './BookingTabs';
@@ -377,7 +377,7 @@ export default function BookingForm() {
       <Card>
         <CardHeader className="flex-row items-center justify-between">
           <CardTitle>Booking Details</CardTitle>
-          {id && <Badge variant={STATUS_BADGE[form.status]}>{form.status}</Badge>}
+          {id && <StatusPill status={form.status} />}
         </CardHeader>
         <CardContent className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <FormField label="Booking No" htmlFor="bkNo">

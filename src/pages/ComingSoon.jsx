@@ -1,14 +1,13 @@
 import { Construction } from 'lucide-react';
 import { Card } from '@/components/ui/card';
+import EmptyState from '@/components/ui/empty-state';
 
 export default function ComingSoon({ title }) {
   return (
-    <Card className="flex flex-col items-center justify-center gap-3 py-20 text-center">
-      <Construction className="h-10 w-10 text-amber-500" />
-      <h2 className="text-xl font-semibold">{title}</h2>
-      <p className="max-w-sm text-sm text-muted-foreground">
-        This module is planned for the next phase. Masters and the dashboard are ready to use now.
-      </p>
+    <Card>
+      <EmptyState icon={Construction} title={title} className="py-20">
+        This module is planned for the next phase. Masters, bookings and depot out are ready to use now.
+      </EmptyState>
     </Card>
   );
 }

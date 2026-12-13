@@ -93,8 +93,8 @@ export default function SearchSelect({
         }}
         onKeyDown={onKeyDown}
         className={cn(
-          'flex h-9 w-full rounded-md border border-input bg-white py-1 pl-3 pr-14 text-sm shadow-sm transition-colors',
-          'placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+          'flex h-9 w-full rounded-lg border border-input bg-white py-1 pl-3 pr-14 text-sm transition-colors',
+          'placeholder:text-muted-foreground/80 focus-visible:border-brand-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-100',
           'disabled:cursor-not-allowed disabled:bg-muted disabled:opacity-70',
           !open && value && !selected && 'italic text-amber-700',
           invalid && 'border-red-400'
@@ -123,7 +123,7 @@ export default function SearchSelect({
           ref={listRef}
           id={listId}
           role="listbox"
-          className="absolute z-50 mt-1 max-h-64 w-full min-w-[16rem] overflow-y-auto overscroll-contain rounded-md border bg-white py-1 text-sm shadow-lg"
+          className="absolute z-50 mt-1 max-h-64 w-full min-w-[16rem] overflow-y-auto overscroll-contain rounded-xl border bg-white py-1 text-sm shadow-lg"
         >
           {shown.length === 0 && <li className="px-3 py-2 text-muted-foreground">{emptyText}</li>}
           {shown.map((o, i) => (
@@ -140,7 +140,7 @@ export default function SearchSelect({
               onMouseEnter={() => setActive(i)}
               className={cn(
                 'flex cursor-pointer items-center gap-2 px-3 py-1.5',
-                i === active && 'bg-sky-50',
+                i === active && 'bg-brand-50',
                 o.value === value && 'font-medium text-primary'
               )}
             >

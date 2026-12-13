@@ -1,17 +1,23 @@
 import { useState } from 'react';
-import { NavLink, useLocation } from 'react-router-dom';
-import { ChevronDown, Anchor } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { ChevronDown, LogOut } from 'lucide-react';
+import BrandMark from '@/components/BrandMark';
+import { useAuth } from '@/context/AuthContext';
+import { cn, initialsOf } from '@/lib/utils';
 import { NAV } from './navigation';
 
 const linkClass = ({ isActive }) =>
   cn(
-    'flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors',
-    isActive ? 'bg-sky-500/15 font-medium text-white' : 'text-slate-300 hover:bg-white/5 hover:text-white'
+    'relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors',
+    isActive
+      ? 'bg-white font-medium text-brand-900 shadow-[0_1px_2px_rgba(12,45,72,0.06)] before:absolute before:inset-y-1.5 before:left-0 before:w-[3px] before:rounded-full before:bg-brand-600 [&>svg]:text-brand-600'
+      : 'text-slate-600 hover:bg-white/60 hover:text-brand-900'
   );
 
 export default function Sidebar({ open, onNavigate }) {
   const { pathname } = useLocation();
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
   // Groups (Masters, Export…) start open when the current page is inside them.
   const [openGroups, setOpenGroups] = useState(() =>
     Object.fromEntries(NAV.filter((n) => n.children).map((n) => [n.label, pathname.startsWith(n.base)]))
@@ -21,21 +27,16 @@ export default function Sidebar({ open, onNavigate }) {
   return (
     <aside
       className={cn(
-        'fixed inset-y-0 left-0 z-40 flex w-64 flex-col bg-navy-900 text-white transition-transform lg:static lg:translate-x-0',
+        'fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r bg-sand-100 transition-transform lg:static lg:translate-x-0',
         open ? 'translate-x-0' : '-translate-x-full'
       )}
     >
-      <div className="flex h-16 items-center gap-3 border-b border-white/10 px-5">
-        <div className="flex h-9 w-9 items-center justify-center rounded-md bg-sky-500">
-          <Anchor className="h-5 w-5 text-white" />
-        </div>
-        <div className="leading-tight">
-          <div className="text-sm font-bold tracking-wide">FIVEM SHIPPING</div>
-          <div className="text-[11px] text-slate-400">NVOCC ERP</div>
-        </div>
+      <div className="px-5 pb-4 pt-5">
+        <BrandMark compact />
+        <div className="mt-4 h-px bg-gradient-to-r from-brand-200 via-sand-300 to-transparent" />
       </div>
 
-      <nav className="flex-1 space-y-1 overflow-y-auto p-3">
+      <nav className="flex-1 space-y-1 overflow-y-auto px-3 pb-3">
         {NAV.map((item) =>
           item.children ? (
             <div key={item.label}>
@@ -43,8 +44,8 @@ export default function Sidebar({ open, onNavigate }) {
                 type="button"
                 onClick={() => toggle(item.label)}
                 className={cn(
-                  'flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm text-slate-300 hover:bg-white/5 hover:text-white',
-                  pathname.startsWith(item.base) && 'text-white'
+                  'flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm text-slate-600 hover:bg-white/60 hover:text-brand-900',
+                  pathname.startsWith(item.base) && 'font-medium text-brand-900'
                 )}
                 aria-expanded={Boolean(openGroups[item.label])}
               >
@@ -53,7 +54,7 @@ export default function Sidebar({ open, onNavigate }) {
                 <ChevronDown className={cn('h-4 w-4 transition-transform', openGroups[item.label] && 'rotate-180')} />
               </button>
               {openGroups[item.label] && (
-                <div className="ml-4 mt-1 space-y-1 border-l border-white/10 pl-3">
+                <div className="ml-5 mt-1 space-y-1 border-l border-sand-300 pl-2">
                   {item.children.map((c) => (
                     <NavLink key={c.to} to={c.to} className={linkClass} onClick={onNavigate}>
                       <c.icon className="h-4 w-4" />
@@ -72,8 +73,28 @@ export default function Sidebar({ open, onNavigate }) {
         )}
       </nav>
 
-      <div className="border-t border-white/10 px-5 py-3 text-[11px] text-slate-500">
-        © {new Date().getFullYear()} FIVEM SHIPPING
+      <div className="p-3">
+        <div className="flex items-center gap-3 rounded-xl bg-white p-3 shadow-[0_1px_2px_rgba(12,45,72,0.06)]">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-50 text-sm font-semibold text-brand-800 ring-1 ring-brand-100">
+            {initialsOf(user?.name)}
+          </div>
+          <div className="min-w-0 flex-1 leading-tight">
+            <div className="truncate text-sm font-medium text-brand-900">{user?.name}</div>
+            <div className="truncate text-xs text-slate-500">{user?.role}</div>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              logout();
+              navigate('/login', { replace: true });
+            }}
+            className="rounded-lg p-1.5 text-slate-500 hover:bg-sand-100 hover:text-brand-900"
+            title="Log out"
+            aria-label="Log out"
+          >
+            <LogOut className="h-4 w-4" />
+          </button>
+        </div>
       </div>
     </aside>
   );

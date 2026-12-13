@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Loader2 } from 'lucide-react';
+import { Loader2, Boxes } from 'lucide-react';
 import { Table, THead, TBody, TR, TH, TD } from '@/components/ui/table';
 import { Dialog, ConfirmDialog } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input, Select } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
+import { Badge, StatusPill } from '@/components/ui/badge';
 import SearchSelect from '@/components/ui/search-select';
 import { useToast } from '@/components/ui/toast';
 import { useAuth } from '@/context/AuthContext';
@@ -17,6 +17,7 @@ import { SIZES, CONTAINER_TYPES, todayISO, toInputDate, fmtDate } from '@/lib/bo
 import MasterShell from '@/components/master/MasterShell';
 import FormField from '@/components/master/FormField';
 import RowActions from '@/components/master/RowActions';
+import EmptyState from '@/components/ui/empty-state';
 
 export const CONTAINER_LINE = 'FIVEM SHIPPING';
 const STATUSES = ['Available', 'Depot Out'];
@@ -24,9 +25,9 @@ const newContainer = () => ({ containerNo: '', size: '20', containerType: '', de
 
 export const stockBadge = (c) =>
   c.status === 'Depot Out' ? (
-    <Badge variant="warning">Depot Out{c.booking?.bookingNo ? ` · ${c.booking.bookingNo}` : ''}</Badge>
+    <StatusPill status="Depot Out">Depot Out{c.booking?.bookingNo ? ` · ${c.booking.bookingNo}` : ''}</StatusPill>
   ) : (
-    <Badge variant="success">Available</Badge>
+    <StatusPill status="Available" />
   );
 
 function ContainerForm({ open, onClose, onSaved, api, record, depotOptions }) {
@@ -258,8 +259,8 @@ export default function ContainerMaster() {
             </Select>
           </label>
           <div className="ml-auto flex items-center gap-2 pb-1 text-sm">
-            <Badge variant="success">{counts.available} available</Badge>
-            <Badge variant="warning">{counts.depotOut} depot out</Badge>
+            <Badge variant="success" dot>{counts.available} available</Badge>
+            <Badge variant="info" dot>{counts.depotOut} depot out</Badge>
           </div>
         </div>
         <Table>
@@ -313,12 +314,14 @@ export default function ContainerMaster() {
             ))}
             {!list.loading && list.data.length === 0 && (
               <tr>
-                <td colSpan={cols} className="py-12 text-center text-sm text-muted-foreground">
+                <td colSpan={cols} className="p-0">
+                  <EmptyState icon={Boxes}>
                   {list.search || filtered
                     ? 'No containers match your search.'
                     : isAdmin
                       ? 'No containers yet. Click ADD NEW to add one.'
                       : 'No containers yet. An Admin can add them.'}
+                  </EmptyState>
                 </td>
               </tr>
             )}

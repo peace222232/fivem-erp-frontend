@@ -1,3 +1,4 @@
+import { Users } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Table, THead, TBody, TR, TH, TD } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
@@ -11,6 +12,7 @@ import MasterShell from './MasterShell';
 import PartyFormDialog from './PartyFormDialog';
 import ResetPasswordDialog from './ResetPasswordDialog';
 import RowActions from './RowActions';
+import EmptyState from '@/components/ui/empty-state';
 
 const yn = (v) => <Badge variant={v ? 'success' : 'muted'}>{v ? 'Y' : 'N'}</Badge>;
 
@@ -78,7 +80,7 @@ export default function PartyMaster({ config }) {
         <Table>
           <THead>
             <tr>
-              <TH className="sticky left-0 z-10 bg-navy-900">Actions</TH>
+              <TH className="sticky left-0 z-10 bg-sand-100">Actions</TH>
               {allColumns.map((c) => <TH key={c.key}>{c.label}</TH>)}
             </tr>
           </THead>
@@ -102,8 +104,10 @@ export default function PartyMaster({ config }) {
             ))}
             {!list.loading && list.data.length === 0 && (
               <tr>
-                <td colSpan={allColumns.length + 1} className="py-12 text-center text-sm text-muted-foreground">
+                <td colSpan={allColumns.length + 1} className="p-0">
+                  <EmptyState icon={Users}>
                   {list.search ? 'No records match your search.' : `No ${label.toLowerCase()}s yet. Click ADD NEW to create one.`}
+                  </EmptyState>
                 </td>
               </tr>
             )}

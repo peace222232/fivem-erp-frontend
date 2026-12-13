@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Loader2 } from 'lucide-react';
+import { Loader2, Warehouse } from 'lucide-react';
 import { Table, THead, TBody, TR, TH, TD } from '@/components/ui/table';
 import { Dialog, ConfirmDialog } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -15,6 +15,7 @@ import { PHONE_REGEX, EMAIL_REGEX } from '@/lib/validators';
 import MasterShell from '@/components/master/MasterShell';
 import FormField from '@/components/master/FormField';
 import RowActions from '@/components/master/RowActions';
+import EmptyState from '@/components/ui/empty-state';
 
 const EMPTY = { name: '', location: '', address: '', phone: '', email: '' };
 const textareaClass =
@@ -222,7 +223,7 @@ export default function DepotMaster() {
                 </TD>
                 <TD className="space-x-1">
                   <Badge variant={d.available ? 'success' : 'muted'}>{d.available} available</Badge>
-                  {d.out > 0 && <Badge variant="warning">{d.out} out</Badge>}
+                  {d.out > 0 && <Badge variant="info">{d.out} out</Badge>}
                 </TD>
                 <TD className="min-w-[12rem] whitespace-normal text-xs">{d.address || '—'}</TD>
                 <TD>{d.phone || '—'}</TD>
@@ -231,12 +232,14 @@ export default function DepotMaster() {
             ))}
             {!list.loading && list.data.length === 0 && (
               <tr>
-                <td colSpan={cols} className="py-12 text-center text-sm text-muted-foreground">
+                <td colSpan={cols} className="p-0">
+                  <EmptyState icon={Warehouse}>
                   {list.search
                     ? 'No depots match your search.'
                     : isAdmin
                       ? 'No depots yet. Click ADD NEW to create one.'
                       : 'No depots yet. An Admin can add them.'}
+                  </EmptyState>
                 </td>
               </tr>
             )}

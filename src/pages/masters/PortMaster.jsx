@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Loader2 } from 'lucide-react';
+import { Loader2, MapPin } from 'lucide-react';
 import { Table, THead, TBody, TR, TH, TD } from '@/components/ui/table';
 import { Dialog, ConfirmDialog } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -13,6 +13,7 @@ import { apiError } from '@/lib/utils';
 import MasterShell from '@/components/master/MasterShell';
 import FormField from '@/components/master/FormField';
 import RowActions from '@/components/master/RowActions';
+import EmptyState from '@/components/ui/empty-state';
 
 export const PORT_TYPES = ['Sea Port', 'ICD'];
 const CODE_RE = /^[A-Z0-9][A-Z0-9 -]{0,11}$/;
@@ -188,8 +189,10 @@ export default function PortMaster() {
             ))}
             {!list.loading && list.data.length === 0 && (
               <tr>
-                <td colSpan={5} className="py-12 text-center text-sm text-muted-foreground">
+                <td colSpan={5} className="p-0">
+                  <EmptyState icon={MapPin}>
                   {list.search || typeFilter ? 'No ports match your search.' : 'No ports yet. Click ADD NEW to create one.'}
+                  </EmptyState>
                 </td>
               </tr>
             )}

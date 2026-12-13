@@ -1,48 +1,35 @@
-import { useLocation, useNavigate } from 'react-router-dom';
-import { LogOut, Menu } from 'lucide-react';
+import { useLocation } from 'react-router-dom';
+import { Menu } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { useAuth } from '@/context/AuthContext';
+import { initialsOf } from '@/lib/utils';
 import { titleForPath } from './navigation';
 
-export default function Topbar({ onMenu }) {
-  const { user, logout } = useAuth();
-  const { pathname } = useLocation();
-  const navigate = useNavigate();
+const today = () =>
+  new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 
-  const initials = (user?.name || '?')
-    .split(' ')
-    .map((p) => p[0])
-    .join('')
-    .slice(0, 2)
-    .toUpperCase();
+export default function Topbar({ onMenu }) {
+  const { user } = useAuth();
+  const { pathname } = useLocation();
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b bg-white px-4 lg:px-6">
+    <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b bg-background/90 px-4 backdrop-blur lg:px-6">
       <Button variant="ghost" size="icon" className="lg:hidden" onClick={onMenu} aria-label="Open menu">
         <Menu className="h-5 w-5" />
       </Button>
-      <h1 className="flex-1 truncate text-lg font-semibold text-slate-800">{titleForPath(pathname)}</h1>
+      <div className="min-w-0 flex-1">
+        <h1 className="truncate font-display text-xl leading-tight text-brand-900">{titleForPath(pathname)}</h1>
+        <div className="hidden text-xs text-slate-500 sm:block">{today()}</div>
+      </div>
 
       <div className="flex items-center gap-3">
-        <div className="hidden text-right sm:block">
-          <div className="text-sm font-medium leading-tight">{user?.name}</div>
-          <Badge variant={user?.role === 'Admin' ? 'default' : 'muted'} className="mt-0.5">{user?.role}</Badge>
+        <div className="hidden text-right leading-tight sm:block">
+          <div className="text-sm font-medium text-brand-900">{user?.name}</div>
+          <div className="text-xs text-slate-500">{user?.role}</div>
         </div>
-        <div className="flex h-9 w-9 items-center justify-center rounded-full bg-navy-800 text-sm font-semibold text-white">
-          {initials}
+        <div className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-50 text-sm font-semibold text-brand-800 ring-1 ring-brand-100">
+          {initialsOf(user?.name)}
         </div>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => {
-            logout();
-            navigate('/login', { replace: true });
-          }}
-        >
-          <LogOut className="h-4 w-4" />
-          <span className="hidden sm:inline">Logout</span>
-        </Button>
       </div>
     </header>
   );

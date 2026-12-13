@@ -7,7 +7,7 @@ export const Table = ({ className, ...props }) => (
 );
 
 export const THead = ({ className, ...props }) => (
-  <thead className={cn('bg-navy-900 text-white', className)} {...props} />
+  <thead className={cn('bg-sand-100 text-slate-500', className)} {...props} />
 );
 
 export const TBody = ({ className, ...props }) => (
@@ -15,12 +15,12 @@ export const TBody = ({ className, ...props }) => (
 );
 
 export const TR = ({ className, ...props }) => (
-  <tr className={cn('border-b transition-colors hover:bg-slate-50', className)} {...props} />
+  <tr className={cn('border-b transition-colors hover:bg-sand-50', className)} {...props} />
 );
 
 export const TH = ({ className, ...props }) => (
   <th
-    className={cn('h-10 whitespace-nowrap px-3 text-left align-middle text-xs font-semibold uppercase tracking-wide', className)}
+    className={cn('h-10 whitespace-nowrap px-3 text-left align-middle text-[11px] font-semibold uppercase tracking-wider', className)}
     {...props}
   />
 );

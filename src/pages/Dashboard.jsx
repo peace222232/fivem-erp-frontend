@@ -4,8 +4,10 @@ import { CalendarCheck, FileText, Users, Ship } from 'lucide-react';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, THead, TBody, TR, TH, TD } from '@/components/ui/table';
+import { StatusPill } from '@/components/ui/badge';
 import http from '@/api/http';
 import { apiError } from '@/lib/utils';
+import EmptyState from '@/components/ui/empty-state';
 
 const KPIS = [
   { key: 'totalBookings', label: 'Total Bookings', icon: CalendarCheck, tone: 'bg-sky-100 text-sky-700' },
@@ -72,13 +74,15 @@ export default function Dashboard() {
                       <TD>{new Date(b.date).toLocaleDateString('en-IN')}</TD>
                       <TD>{b.client}</TD>
                       <TD>{b.pol} → {b.pod}</TD>
-                      <TD>{b.status}</TD>
+                      <TD><StatusPill status={b.status} /></TD>
                     </TR>
                   ))
                 ) : (
                   <tr>
-                    <td colSpan={5} className="py-10 text-center text-sm text-muted-foreground">
+                    <td colSpan={5} className="p-0">
+                      <EmptyState icon={CalendarCheck}>
                       No bookings yet. Create one in Export → Booking Shipment.
+                      </EmptyState>
                     </td>
                   </tr>
                 )}
@@ -99,7 +103,7 @@ export default function Dashboard() {
                   <XAxis dataKey="month" tick={{ fontSize: 12 }} tickLine={false} axisLine={false} />
                   <YAxis allowDecimals={false} tick={{ fontSize: 12 }} tickLine={false} axisLine={false} domain={[0, 'auto']} />
                   <Tooltip cursor={{ fill: '#f1f5f9' }} />
-                  <Bar dataKey="bookings" name="Bookings" fill="#1d4f91" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="bookings" name="Bookings" fill="#185FA5" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
