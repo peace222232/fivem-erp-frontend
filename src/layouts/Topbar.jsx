@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { useAuth } from '@/context/AuthContext';
 import { initialsOf } from '@/lib/utils';
 import { titleForPath } from './navigation';
+import GlobalSearch from '@/components/GlobalSearch';
 
 const today = () =>
   new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
@@ -21,6 +22,8 @@ export default function Topbar({ onMenu }) {
         <h1 className="truncate font-display text-xl leading-tight text-brand-900">{titleForPath(pathname)}</h1>
         <div className="hidden text-xs text-slate-500 sm:block">{today()}</div>
       </div>
+
+      <GlobalSearch />
 
       <div className="flex items-center gap-3">
         <div className="hidden text-right leading-tight sm:block">

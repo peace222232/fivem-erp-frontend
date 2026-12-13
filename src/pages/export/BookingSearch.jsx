@@ -225,7 +225,7 @@ export default function BookingSearch() {
               {list.data.map((b) => {
                 const first = b.lines[0];
                 return (
-                  <TR key={b._id} className={cn('cursor-pointer', ticked.includes(b._id) && 'bg-brand-50/60 hover:bg-brand-50')} onClick={() => navigate(`${BOOKING_BASE}/${b._id}`)}>
+                  <TR key={b._id} className={cn('cursor-pointer', ticked.includes(b._id) && 'bg-brand-50/60 hover:bg-brand-50')} onClick={() => navigate(`${BOOKING_BASE}/${b._id}/view`)}>
                     <TD onClick={(e) => e.stopPropagation()}>
                       <input
                         type="checkbox"

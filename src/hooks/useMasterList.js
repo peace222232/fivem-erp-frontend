@@ -1,12 +1,19 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { apiError } from '@/lib/utils';
 
 export const PAGE_SIZE = 15;
 
 /** Server-side search + pagination for a master list. */
 export function useMasterList(api) {
-  const [search, setSearch] = useState('');
-  const [query, setQuery] = useState('');
+  // ?search=… in the address (from the Ctrl+K search) fills the search box.
+  const [urlParams] = useSearchParams();
+  const urlSearch = urlParams.get('search') || '';
+  const [search, setSearch] = useState(urlSearch);
+  const [query, setQuery] = useState(urlSearch.trim());
+  useEffect(() => {
+    if (urlSearch) setSearch(urlSearch);
+  }, [urlSearch]);
   const [page, setPage] = useState(1);
   const [result, setResult] = useState({ data: [], total: 0, pages: 1 });
   const [loading, setLoading] = useState(true);

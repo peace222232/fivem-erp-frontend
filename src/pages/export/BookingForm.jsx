@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { FilePlus2, Loader2, Pencil, Plus, Save, Trash2, X } from 'lucide-react';
+import { Eye, FilePlus2, Loader2, Pencil, Plus, Save, Trash2, X } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input, Select } from '@/components/ui/input';
@@ -377,7 +377,14 @@ export default function BookingForm() {
       <Card>
         <CardHeader className="flex-row items-center justify-between">
           <CardTitle>Booking Details</CardTitle>
-          {id && <StatusPill status={form.status} />}
+          {id && (
+            <div className="flex items-center gap-3">
+              <StatusPill status={form.status} />
+              <Button variant="outline" size="sm" onClick={() => navigate(`${BOOKING_BASE}/${id}/view`)}>
+                <Eye className="h-4 w-4" /> Overview
+              </Button>
+            </div>
+          )}
         </CardHeader>
         <CardContent className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <FormField label="Booking No" htmlFor="bkNo">

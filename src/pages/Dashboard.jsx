@@ -221,7 +221,7 @@ export default function Dashboard() {
                 <TBody>
                   {stats?.recentBookings?.length ? (
                     stats.recentBookings.map((b) => (
-                      <TR key={b._id} className="cursor-pointer" onClick={() => navigate(`${BOOKINGS}/${b._id}`)}>
+                      <TR key={b._id} className="cursor-pointer" onClick={() => navigate(`${BOOKINGS}/${b._id}/view`)}>
                         <TD>
                           <div className="font-mono font-medium">{b.bookingNo}</div>
                           <div className="whitespace-nowrap text-xs text-muted-foreground">{fmtDate(b.date)}</div>

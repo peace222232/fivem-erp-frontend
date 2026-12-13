@@ -16,6 +16,7 @@ import ContainerMaster from './pages/masters/ContainerMaster';
 import BookingSearch from './pages/export/BookingSearch';
 import BookingForm from './pages/export/BookingForm';
 import ContainerDepotOut from './pages/export/ContainerDepotOut';
+import BookingOverview from './pages/export/BookingOverview';
 
 // A fresh form each time the page is opened (ADD NEW BOOKING while already on a new booking resets it).
 function BookingFormPage() {
@@ -43,6 +44,7 @@ export default function App() {
           <Route path="/export" element={<Navigate to="/export/booking-shipment" replace />} />
           <Route path="/export/booking-shipment" element={<BookingSearch />} />
           <Route path="/export/booking-shipment/new" element={<BookingFormPage />} />
+          <Route path="/export/booking-shipment/:id/view" element={<BookingOverview />} />
           <Route path="/export/booking-shipment/:id" element={<BookingFormPage />} />
           <Route path="/export/container-depot-out" element={<ContainerDepotOut />} />
           <Route path="/bookings" element={<Navigate to="/export/booking-shipment" replace />} />

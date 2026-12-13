@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Loader2, RefreshCw, PackageOpen } from 'lucide-react';
+import { Loader2, RefreshCw, PackageOpen, Undo2, UserRound } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input, Select } from '@/components/ui/input';
-import { Badge, StatusPill } from '@/components/ui/badge';
+import { StatusPill } from '@/components/ui/badge';
 import { Table, THead, TBody, TR, TH, TD } from '@/components/ui/table';
 import SearchSelect from '@/components/ui/search-select';
 import FormField from '@/components/master/FormField';
@@ -13,6 +13,8 @@ import http from '@/api/http';
 import { apiError, cn } from '@/lib/utils';
 import { fmtDate, todayISO } from '@/lib/booking';
 import EmptyState from '@/components/ui/empty-state';
+import ContainerBlocks from '@/components/ContainerBlocks';
+import { useAuth } from '@/context/AuthContext';
 
 const lineLabel = (l) =>
   `Line ${l.no}: ${l.quantity} × ${l.size}${l.containerType}` +
@@ -72,9 +74,71 @@ function ContainerList({ rows, saving, onTick, tickLabel, dateKey, dateLabel, em
   );
 }
 
+// Corrugated steel look for the container cards.
+const RIBS = {
+  backgroundImage:
+    'repeating-linear-gradient(90deg, rgba(255,255,255,0.07) 0 3px, transparent 3px 11px), linear-gradient(180deg, #185FA5, #124B85)',
+};
+
+/**
+ * Containers out of the depot, drawn as small containers. "Put back" saves at once (onPutBack);
+ * the card shows a spinner while its container is being saved.
+ */
+function ContainerCards({ rows, saving, onPutBack, empty }) {
+  if (!rows.length) {
+    return (
+      <div className="rounded-xl border border-dashed border-sand-300">
+        <EmptyState icon={PackageOpen}>{empty}</EmptyState>
+      </div>
+    );
+  }
+  return (
+    <div className="grid max-h-[460px] grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-3 overflow-auto p-0.5">
+      {rows.map((c) => {
+        const busy = saving.has(c._id);
+        return (
+          <div key={c._id} className={cn('relative overflow-hidden rounded-xl text-white shadow-sm ring-1 ring-brand-800/40', busy && 'opacity-70')} style={RIBS}>
+            {/* door end of the container */}
+            <span className="absolute inset-y-2 right-2 flex gap-1" aria-hidden="true">
+              <span className="w-1 rounded-full bg-white/25" />
+              <span className="w-1 rounded-full bg-white/25" />
+            </span>
+            <div className="space-y-2 p-3 pr-8">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-mono text-base font-bold tracking-wide">{c.containerNo}</span>
+                <span className="rounded-md bg-white/15 px-1.5 py-0.5 text-[11px] font-semibold">{c.size}{c.containerType}</span>
+              </div>
+              <div className="text-xs text-brand-100">
+                Out {fmtDate(c.outDate)}{c.portDoNo ? ` · Port DO ${c.portDoNo}` : ''}
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="flex min-w-0 items-center gap-1 text-xs text-white/90">
+                  <UserRound className="h-3 w-3 shrink-0" />
+                  <span className="truncate">Released by {c.outBy?.name || '—'}</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => onPutBack(c)}
+                  disabled={busy}
+                  aria-label={`Put back ${c.containerNo}`}
+                  className="inline-flex shrink-0 items-center gap-1 rounded-md bg-white/15 px-2 py-1 text-xs font-medium hover:bg-white/25 disabled:cursor-wait"
+                >
+                  {busy ? <Loader2 className="h-3 w-3 animate-spin" /> : <Undo2 className="h-3 w-3" />}
+                  {busy ? 'Saving…' : 'Put back'}
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 export default function ContainerDepotOut() {
   const toast = useToast();
   const showError = toast.error;
+  const { user } = useAuth();
   const [params, setParams] = useSearchParams();
   const bookingId = params.get('booking') || '';
   const lineParam = params.get('line') || '';
@@ -188,7 +252,7 @@ export default function ContainerDepotOut() {
         await http.post(`/depot-out/${now.bookingId}/out`, {
           lineId: now.lineId, containers: [c._id], outDate: now.outDate, portDoNo: now.portDoNo,
         });
-        moveLocally(c, true, { outDate: now.outDate, portDoNo: now.portDoNo }, now.lineId);
+        moveLocally(c, true, { outDate: now.outDate, portDoNo: now.portDoNo, outBy: { name: user?.name } }, now.lineId);
         toast.success(`${c.containerNo} taken out of the depot`);
       } catch (err) {
         toast.error(apiError(err));
@@ -205,7 +269,7 @@ export default function ContainerDepotOut() {
     enqueue(async () => {
       try {
         await http.post(`/depot-out/${now.bookingId}/back`, { containers: [c._id] });
-        moveLocally(c, false, { outDate: null, portDoNo: '' }, now.lineId);
+        moveLocally(c, false, { outDate: null, portDoNo: '', outBy: null }, now.lineId);
         toast.success(`${c.containerNo} put back as Available`);
       } catch (err) {
         toast.error(apiError(err));
@@ -291,7 +355,7 @@ export default function ContainerDepotOut() {
                   <Detail label="Containers">{line.quantity} × {line.size}{line.containerType} {line.containerStatus}</Detail>
                   <Detail label="Depot">{line.depotId?.name}</Detail>
                   <Detail label="Out so far">
-                    <Badge variant={remaining ? 'warning' : 'success'}>{line.outCount} of {line.quantity}</Badge>
+                    <ContainerBlocks quantity={line.quantity} out={line.outCount} className="mt-1" />
                   </Detail>
                   <Detail label="Commodity">{line.commodity}{line.commodityDescription && ` – ${line.commodityDescription}`}</Detail>
                   <Detail label="ETD">{fmtDate(line.etd)}</Detail>
@@ -341,10 +405,9 @@ export default function ContainerDepotOut() {
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
-              <ContainerList rows={data.out} saving={saving} onTick={putBack} tickLabel="Put back"
-                dateKey="outDate" dateLabel="Out Date" empty="No containers out yet." />
+              <ContainerCards rows={data.out} saving={saving} onPutBack={putBack} empty="No containers out yet." />
               {data.out.length > 0 && (
-                <p className="text-sm text-muted-foreground">Tick a container to put it back as Available.</p>
+                <p className="text-sm text-muted-foreground">Click Put back to return a container to the depot as Available.</p>
               )}
             </CardContent>
           </Card>
