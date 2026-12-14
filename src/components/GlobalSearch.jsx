@@ -140,12 +140,12 @@ export default function GlobalSearch() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex h-9 items-center gap-2 rounded-lg border border-sand-300 bg-surface px-2.5 text-sm text-slate-500 transition-colors hover:border-brand-200 hover:text-brand-900 sm:w-64 sm:px-3"
+        className="flex h-9 items-center gap-2 rounded-md border border-input bg-transparent px-2.5 text-sm text-muted-foreground shadow-xs outline-none transition-[color,box-shadow] hover:text-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:bg-input/30 sm:w-64 sm:px-3"
         aria-label="Search bookings, containers, clients and vessels"
       >
         <Search className="h-4 w-4 shrink-0" />
         <span className="hidden flex-1 text-left sm:inline">Search…</span>
-        <kbd className="hidden rounded border border-sand-300 bg-sand-50 px-1.5 text-[11px] font-medium text-slate-500 sm:inline">
+        <kbd className="hidden rounded border bg-muted px-1.5 text-[11px] font-medium text-muted-foreground sm:inline">
           {isMac ? '⌘' : 'Ctrl'} K
         </kbd>
       </button>

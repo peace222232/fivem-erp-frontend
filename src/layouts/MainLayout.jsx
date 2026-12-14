@@ -1,20 +1,42 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Outlet } from 'react-router-dom';
 import Sidebar from './Sidebar';
 import Topbar from './Topbar';
 
+// Remembers whether the side menu is folded to icons (large screens).
+const FOLD_KEY = 'fivem_sidebar_folded';
+
 export default function MainLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(() => {
+    try {
+      return localStorage.getItem(FOLD_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(FOLD_KEY, collapsed ? '1' : '0');
+    } catch {
+      /* private mode: just don't remember */
+    }
+  }, [collapsed]);
+
+  // Close the phone menu when the window grows to desktop size.
+  useEffect(() => {
+    const onResize = () => window.innerWidth >= 1024 && setMobileOpen(false);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
 
   return (
     <div className="flex h-screen overflow-hidden">
-      <Sidebar open={mobileOpen} onNavigate={() => setMobileOpen(false)} />
-      {mobileOpen && (
-        <div className="fixed inset-0 z-30 bg-slate-900/40 lg:hidden" onClick={() => setMobileOpen(false)} />
-      )}
-      <div className="flex min-w-0 flex-1 flex-col">
-        <Topbar onMenu={() => setMobileOpen(true)} />
-        <main className="flex-1 overflow-y-auto p-4 lg:p-6">
+      <Sidebar open={mobileOpen} collapsed={collapsed} onClose={() => setMobileOpen(false)} onExpand={() => setCollapsed(false)} />
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+        <Topbar onMenu={() => setMobileOpen(true)} collapsed={collapsed} onToggleCollapse={() => setCollapsed((c) => !c)} />
+        <main className="flex-1 overflow-y-auto bg-background p-4 sm:p-6">
           <Outlet />
         </main>
       </div>

@@ -114,11 +114,20 @@ export default {
           from: { opacity: '0', transform: 'translateX(calc(100% + 2rem)) scale(0.9)' },
           to: { opacity: '1', transform: 'translateX(0) scale(1)' },
         },
+        // Sidebar effects copied from the reference: rows slide in, a light sweeps across on hover, glows pulse.
+        'nav-in': { from: { opacity: '0', transform: 'translateX(-20px)' }, to: { opacity: '1', transform: 'translateX(0)' } },
+        shimmer: { from: { transform: 'translateX(-100%)' }, to: { transform: 'translateX(100%)' } },
+        'pulse-glow': { '0%, 100%': { opacity: '0.6' }, '50%': { opacity: '1' } },
+        'menu-in': { from: { opacity: '0', transform: 'translateY(-4px) scale(0.97)' }, to: { opacity: '1', transform: 'translateY(0) scale(1)' } },
       },
       animation: {
         'overlay-in': 'overlay-in 200ms ease-out',
         'dialog-in': 'dialog-in 200ms ease-out',
         'toast-in': 'toast-in 0.4s cubic-bezier(0.16, 1, 0.3, 1)',
+        'nav-in': 'nav-in 0.4s ease-out both',
+        shimmer: 'shimmer 0.8s ease-out',
+        'pulse-glow': 'pulse-glow 2s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+        'menu-in': 'menu-in 150ms ease-out',
       },
       borderRadius: {
         xl: 'calc(var(--radius) + 4px)',
