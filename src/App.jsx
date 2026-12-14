@@ -17,6 +17,9 @@ import BookingSearch from './pages/export/BookingSearch';
 import BookingForm from './pages/export/BookingForm';
 import ContainerDepotOut from './pages/export/ContainerDepotOut';
 import BookingOverview from './pages/export/BookingOverview';
+import SplitMergeBl from './pages/bl/SplitMergeBl';
+import BlSearch from './pages/bl/BlSearch';
+import BlForm from './pages/bl/BlForm';
 
 // A fresh form each time the page is opened (ADD NEW BOOKING while already on a new booking resets it).
 function BookingFormPage() {
@@ -48,7 +51,10 @@ export default function App() {
           <Route path="/export/booking-shipment/:id" element={<BookingFormPage />} />
           <Route path="/export/container-depot-out" element={<ContainerDepotOut />} />
           <Route path="/bookings" element={<Navigate to="/export/booking-shipment" replace />} />
-          <Route path="/bill-of-lading" element={<ComingSoon title="Bill of Lading" />} />
+          <Route path="/bill-of-lading" element={<Navigate to="/bill-of-lading/bl" replace />} />
+          <Route path="/bill-of-lading/split-merge" element={<SplitMergeBl />} />
+          <Route path="/bill-of-lading/bl" element={<BlSearch />} />
+          <Route path="/bill-of-lading/bl/:id" element={<BlForm />} />
           <Route path="/quotations" element={<ComingSoon title="Quotations" />} />
           <Route path="/invoices" element={<ComingSoon title="Invoices" />} />
           <Route path="/employees" element={<ComingSoon title="Employees" />} />

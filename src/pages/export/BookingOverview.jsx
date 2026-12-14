@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   Anchor, ArrowLeft, BadgeIndianRupee, Boxes, CalendarCheck, CalendarClock, FilePlus2, FileText, History, Info, Loader2, MapPin,
-  PackageOpen, Pencil, Ship, UserRound,
+  PackageOpen, Pencil, ScrollText, Ship, UserRound,
 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import PageHeader from '@/components/dashboard/PageHeader';
@@ -19,6 +19,7 @@ import { apiError, cn } from '@/lib/utils';
 import { fmtDate, LEGS } from '@/lib/booking';
 import { downloadCro } from '@/lib/croPdf';
 import { BOOKING_BASE } from './BookingTabs';
+import { BL_BASE, BlTypeBadge, HoldBadge, SPLIT_BASE } from '@/lib/bl';
 
 const DEPOT_OUT = '/export/container-depot-out';
 
@@ -242,6 +243,41 @@ export default function BookingOverview() {
               <Fact label="Attention" className="col-span-2">{b.attention}</Fact>
               <Fact label="Delivery agent" className="col-span-2">{b.deliveryAgent?.agentName}</Fact>
               {b.statusRemarks && <Fact label="Status remarks" className="col-span-2">{b.statusRemarks}</Fact>}
+          </SectionCard>
+
+          <SectionCard
+            title={`Bills of Lading (${b.bls?.length || 0})`}
+            icon={ScrollText}
+            iconColor="success"
+            action={
+              <Link to={`${SPLIT_BASE}?booking=${b._id}`} className="text-sm font-medium text-link hover:underline">
+                Split or Merge BL
+              </Link>
+            }
+          >
+            {b.bls?.length ? (
+              <ul className="divide-y divide-border/60">
+                {b.bls.map((bl) => (
+                  <li key={bl._id} className="flex flex-wrap items-center justify-between gap-2 py-2 first:pt-0 last:pb-0">
+                    <span className="min-w-0">
+                      <Link to={`${BL_BASE}/${bl._id}`} className="font-mono text-sm font-semibold text-link hover:underline">{bl.blNo}</Link>
+                      <span className="block text-xs text-muted-foreground">
+                        {bl.containers.length} container(s){bl.actBlNo && ` · Act ${bl.actBlNo}`}
+                      </span>
+                    </span>
+                    <span className="flex items-center gap-1">
+                      <BlTypeBadge type={bl.blType} />
+                      <HoldBadge hold={bl.holdStatus} />
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                No BL yet.{' '}
+                {b.containers?.length ? 'Make one on Split or Merge BL.' : 'Take containers out at Container Depot Out first.'}
+              </p>
+            )}
           </SectionCard>
 
           <SectionCard title="Activity" description="Newest first." icon={History} iconColor="warning">
