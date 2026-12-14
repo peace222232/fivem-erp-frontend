@@ -6,24 +6,24 @@ export default {
   theme: {
     extend: {
       colors: {
-        border: 'hsl(var(--border))',
-        input: 'hsl(var(--input))',
-        ring: 'hsl(var(--ring))',
-        background: 'hsl(var(--background))',
-        foreground: 'hsl(var(--foreground))',
-        primary: { DEFAULT: 'hsl(var(--primary))', foreground: 'hsl(var(--primary-foreground))' },
-        secondary: { DEFAULT: 'hsl(var(--secondary))', foreground: 'hsl(var(--secondary-foreground))' },
-        destructive: { DEFAULT: 'hsl(var(--destructive))', foreground: 'hsl(var(--destructive-foreground))' },
-        muted: { DEFAULT: 'hsl(var(--muted))', foreground: 'hsl(var(--muted-foreground))' },
-        accent: { DEFAULT: 'hsl(var(--accent))', foreground: 'hsl(var(--accent-foreground))' },
-        card: { DEFAULT: 'hsl(var(--card))', foreground: 'hsl(var(--card-foreground))' },
+        border: 'hsl(var(--border) / <alpha-value>)',
+        input: 'hsl(var(--input) / <alpha-value>)',
+        ring: 'hsl(var(--ring) / <alpha-value>)',
+        background: 'hsl(var(--background) / <alpha-value>)',
+        foreground: 'hsl(var(--foreground) / <alpha-value>)',
+        primary: { DEFAULT: 'hsl(var(--primary) / <alpha-value>)', foreground: 'hsl(var(--primary-foreground) / <alpha-value>)' },
+        secondary: { DEFAULT: 'hsl(var(--secondary) / <alpha-value>)', foreground: 'hsl(var(--secondary-foreground) / <alpha-value>)' },
+        destructive: { DEFAULT: 'hsl(var(--destructive) / <alpha-value>)', foreground: 'hsl(var(--destructive-foreground) / <alpha-value>)' },
+        muted: { DEFAULT: 'hsl(var(--muted) / <alpha-value>)', foreground: 'hsl(var(--muted-foreground) / <alpha-value>)' },
+        accent: { DEFAULT: 'hsl(var(--accent) / <alpha-value>)', foreground: 'hsl(var(--accent-foreground) / <alpha-value>)' },
+        card: { DEFAULT: 'hsl(var(--card) / <alpha-value>)', foreground: 'hsl(var(--card-foreground) / <alpha-value>)' },
         navy: {
           950: '#06132a',
           900: '#0b1f3a',
           800: '#12294b',
           700: '#1b365f',
         },
-        // FIVEM blue (from the logo), the warm sand of the page, and coral for urgent things.
+        // Gold ramp (the reference CRM's brand), soft warm greys, and coral for urgent things.
         brand: {
           50: 'rgb(var(--c-brand-50) / <alpha-value>)',
           100: 'rgb(var(--c-brand-100) / <alpha-value>)',
@@ -90,16 +90,38 @@ export default {
           700: 'rgb(var(--c-sky-700) / <alpha-value>)',
         },
         surface: 'rgb(var(--c-surface) / <alpha-value>)',
+        success: 'rgb(var(--c-success) / <alpha-value>)',
+        warning: 'rgb(var(--c-warning) / <alpha-value>)',
+        info: 'rgb(var(--c-info) / <alpha-value>)',
+        error: 'rgb(var(--c-error) / <alpha-value>)',
         link: { DEFAULT: 'rgb(var(--c-link) / <alpha-value>)', strong: 'rgb(var(--c-link-strong) / <alpha-value>)' },
-        // Fixed colours for things that sit on dark blue in both modes (login panel, container cards, bars).
-        deep: '#0C2D48',
-        ice: { 100: '#B5D4F4', 200: '#85B7EB', 400: '#378ADD' },
+        // Fixed colours for things that sit on the dark slate panel in both modes (login panel, container cards, bars).
+        deep: '#2C3E50',
+        ice: { 100: '#F5EDCF', 200: '#E8D68A', 400: '#E8D68A' },
       },
       fontFamily: {
-        // Serif for greetings and page headings; nothing to download.
-        display: ['"Iowan Old Style"', '"Palatino Linotype"', 'Palatino', 'Georgia', 'serif'],
+        // Same fonts as the reference: system sans for text, Georgia for big headings. Nothing to download.
+        sans: ['ui-sans-serif', 'system-ui', 'sans-serif', '"Apple Color Emoji"', '"Segoe UI Emoji"', '"Segoe UI Symbol"', '"Noto Color Emoji"'],
+        display: ['Georgia', 'serif'],
+      },
+      boxShadow: {
+        xs: '0 1px 2px 0 rgb(0 0 0 / 0.05)',
+      },
+      keyframes: {
+        'overlay-in': { from: { opacity: '0' }, to: { opacity: '1' } },
+        'dialog-in': { from: { opacity: '0', transform: 'scale(0.95)' }, to: { opacity: '1', transform: 'scale(1)' } },
+        'toast-in': {
+          from: { opacity: '0', transform: 'translateX(calc(100% + 2rem)) scale(0.9)' },
+          to: { opacity: '1', transform: 'translateX(0) scale(1)' },
+        },
+      },
+      animation: {
+        'overlay-in': 'overlay-in 200ms ease-out',
+        'dialog-in': 'dialog-in 200ms ease-out',
+        'toast-in': 'toast-in 0.4s cubic-bezier(0.16, 1, 0.3, 1)',
       },
       borderRadius: {
+        xl: 'calc(var(--radius) + 4px)',
         lg: 'var(--radius)',
         md: 'calc(var(--radius) - 2px)',
         sm: 'calc(var(--radius) - 4px)',

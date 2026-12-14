@@ -1,5 +1,7 @@
 import { cn } from '@/lib/utils';
 
+// Table look from the reference CRM's leads list: tinted header with bold uppercase titles, soft row lines.
+
 export const Table = ({ className, ...props }) => (
   <div className="w-full overflow-x-auto">
     <table className={cn('w-full caption-bottom text-sm', className)} {...props} />
@@ -7,7 +9,7 @@ export const Table = ({ className, ...props }) => (
 );
 
 export const THead = ({ className, ...props }) => (
-  <thead className={cn('bg-sand-100 text-slate-500', className)} {...props} />
+  <thead className={cn('bg-muted/30 [&_tr]:border-b [&_tr]:border-border/60 [&_tr:hover]:bg-muted/30', className)} {...props} />
 );
 
 export const TBody = ({ className, ...props }) => (
@@ -15,16 +17,16 @@ export const TBody = ({ className, ...props }) => (
 );
 
 export const TR = ({ className, ...props }) => (
-  <tr className={cn('border-b transition-colors hover:bg-sand-50', className)} {...props} />
+  <tr className={cn('border-b border-border/40 transition-colors hover:bg-muted/40', className)} {...props} />
 );
 
 export const TH = ({ className, ...props }) => (
   <th
-    className={cn('h-10 whitespace-nowrap px-3 text-left align-middle text-[11px] font-semibold uppercase tracking-wider', className)}
+    className={cn('h-12 whitespace-nowrap px-4 py-3 text-left align-middle text-[12px] font-bold uppercase tracking-wider text-foreground/70', className)}
     {...props}
   />
 );
 
 export const TD = ({ className, ...props }) => (
-  <td className={cn('whitespace-nowrap px-3 py-2 align-middle', className)} {...props} />
+  <td className={cn('whitespace-nowrap px-4 py-2 align-middle', className)} {...props} />
 );

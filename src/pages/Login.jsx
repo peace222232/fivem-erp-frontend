@@ -40,9 +40,11 @@ export default function Login() {
   return (
     <div className="flex min-h-screen">
       {/* Brand side (large screens) */}
-      <div className="relative hidden flex-1 flex-col overflow-hidden bg-gradient-to-br from-[#2E4A66] via-[#16304A] to-[#0C2033] p-12 text-white lg:flex">
-        <div className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-ice-400/10" aria-hidden="true" />
-        <div className="pointer-events-none absolute -bottom-32 -left-20 h-96 w-96 rounded-full bg-ice-200/5" aria-hidden="true" />
+      <div className="relative hidden flex-1 flex-col overflow-hidden bg-deep p-12 text-white lg:flex">
+        <div className="pointer-events-none absolute inset-0 opacity-10" aria-hidden="true">
+          <div className="absolute left-0 top-0 h-96 w-96 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white blur-3xl" />
+          <div className="absolute bottom-0 right-0 h-96 w-96 translate-x-1/2 translate-y-1/2 rounded-full bg-white blur-3xl" />
+        </div>
         <BrandMark light />
         <div className="relative mt-auto max-w-lg">
           <h2 className="text-5xl font-bold leading-tight">

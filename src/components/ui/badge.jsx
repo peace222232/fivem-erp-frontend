@@ -1,36 +1,30 @@
 import { cn } from '@/lib/utils';
 
+// Tinted colours as in the reference CRM's status badges: soft fill, matching border and text.
 const variants = {
-  default: 'bg-brand-50 text-brand-800 ring-brand-100',
-  info: 'bg-brand-50 text-brand-800 ring-brand-100',
-  success: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
-  muted: 'bg-sand-100 text-slate-600 ring-sand-200',
-  warning: 'bg-amber-50 text-amber-800 ring-amber-200',
-  danger: 'bg-red-50 text-red-700 ring-red-200',
-  coral: 'bg-coral-50 text-coral-600 ring-coral-100',
+  default: 'bg-primary/15 text-brand-800 border-primary/40',
+  info: 'bg-blue-500/15 text-blue-700 dark:text-blue-400 border-blue-500/30 dark:border-blue-500/40',
+  success: 'bg-emerald-500/15 text-emerald-700 border-emerald-500/30 dark:border-emerald-500/40',
+  muted: 'bg-slate-500/15 text-slate-700 border-slate-500/30 dark:border-slate-500/40',
+  warning: 'bg-amber-500/15 text-amber-700 border-amber-500/30 dark:border-amber-500/40',
+  danger: 'bg-red-500/15 text-red-700 border-red-500/30 dark:border-red-500/40',
+  coral: 'bg-coral-400/15 text-coral-600 border-coral-400/30 dark:border-coral-400/40',
 };
 
-const dots = {
-  default: 'bg-brand-400',
-  info: 'bg-brand-400',
-  success: 'bg-emerald-500',
-  muted: 'bg-slate-400',
-  warning: 'bg-amber-500',
-  danger: 'bg-red-500',
-  coral: 'bg-coral-400',
-};
-
-/** A small rounded label. `dot` adds a coloured dot in front, used for statuses. */
+/** A small label. `dot` makes it a status badge (bigger, with a pulsing dot), as in the reference. */
 export const Badge = ({ className, variant = 'default', dot = false, children, ...props }) => (
   <span
     className={cn(
-      'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset',
+      'inline-flex w-fit shrink-0 items-center whitespace-nowrap border text-xs',
+      dot
+        ? 'rounded-lg px-3 py-1.5 font-semibold shadow-sm transition-all hover:scale-105'
+        : 'gap-1 rounded-md px-2 py-0.5 font-medium',
       variants[variant] || variants.default,
       className
     )}
     {...props}
   >
-    {dot && <span className={cn('h-1.5 w-1.5 shrink-0 rounded-full', dots[variant] || dots.default)} aria-hidden="true" />}
+    {dot && <span className="mr-2 h-2 w-2 shrink-0 animate-pulse rounded-full bg-current" aria-hidden="true" />}
     {children}
   </span>
 );

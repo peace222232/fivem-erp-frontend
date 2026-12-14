@@ -77,7 +77,7 @@ function ContainerList({ rows, saving, onTick, tickLabel, dateKey, dateLabel, em
 // Corrugated steel look for the container cards.
 const RIBS = {
   backgroundImage:
-    'repeating-linear-gradient(90deg, rgba(255,255,255,0.07) 0 3px, transparent 3px 11px), linear-gradient(180deg, #185FA5, #124B85)',
+    'repeating-linear-gradient(90deg, rgba(255,255,255,0.07) 0 3px, transparent 3px 11px), linear-gradient(180deg, #2C3E50, #202F42)',
 };
 
 /**

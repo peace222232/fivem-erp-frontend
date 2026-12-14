@@ -21,19 +21,19 @@ export function ToastProvider({ children }) {
   return (
     <ToastContext.Provider value={api}>
       {children}
-      <div className="fixed bottom-4 right-4 z-[60] flex w-80 flex-col gap-2" aria-live="polite">
+      <div className="fixed bottom-0 right-0 z-[100] pointer-events-none flex w-full flex-col gap-2 p-4 md:max-w-[420px]" aria-live="polite">
         {toasts.map((t) => (
           <div
             key={t.id}
             className={cn(
-              'flex items-start gap-2 rounded-md border bg-surface p-3 text-sm shadow-lg',
-              t.type === 'error' ? 'border-red-200' : 'border-emerald-200'
+              'pointer-events-auto flex animate-toast-in items-start gap-3 rounded-md border p-4 text-sm shadow-lg transition-[transform,box-shadow] duration-200 hover:-translate-x-1 hover:scale-[1.02] hover:shadow-2xl',
+              t.type === 'error' ? 'border-destructive bg-destructive text-destructive-foreground' : 'bg-background text-foreground'
             )}
           >
             {t.type === 'error' ? (
-              <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
+              <XCircle className="mt-0.5 h-4 w-4 shrink-0" />
             ) : (
-              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" />
             )}
             <span>{t.message}</span>
           </div>

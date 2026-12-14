@@ -41,7 +41,7 @@ function RouteStrip({ booking }) {
             <span
               className={cn(
                 'flex h-8 w-8 items-center justify-center rounded-full ring-4',
-                s.main ? 'bg-brand-600 text-white ring-brand-50' : 'bg-surface text-link ring-sand-100 border border-brand-200'
+                s.main ? 'bg-primary text-primary-foreground ring-brand-50' : 'bg-surface text-link ring-sand-100 border border-brand-200'
               )}
             >
               {s.main ? <Anchor className="h-4 w-4" /> : <MapPin className="h-3.5 w-3.5" />}

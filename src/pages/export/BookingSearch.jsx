@@ -21,7 +21,7 @@ import EmptyState from '@/components/ui/empty-state';
 import ContainerBlocks from '@/components/ContainerBlocks';
 
 const CHIP_TONE = {
-  '': 'bg-brand-600 text-white border-brand-600',
+  '': 'bg-primary text-primary-foreground border-primary',
   Pending: 'bg-amber-50 text-amber-800 border-amber-300',
   Done: 'bg-emerald-50 text-emerald-800 border-emerald-300',
   Cancelled: 'bg-red-50 text-red-700 border-red-300',

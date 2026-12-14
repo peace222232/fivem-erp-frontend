@@ -152,7 +152,7 @@ export default function GlobalSearch() {
 
       {open && (
         <div
-          className="fixed inset-0 z-50 flex items-start justify-center bg-deep/40 dark:bg-black/60 px-4 pt-[10vh] backdrop-blur-[1px]"
+          className="fixed inset-0 z-50 flex items-start justify-center bg-black/50 px-4 pt-[10vh]"
           onMouseDown={(e) => e.target === e.currentTarget && setOpen(false)}
         >
           <div role="dialog" aria-modal="true" aria-label="Search" className="w-full max-w-xl overflow-hidden rounded-2xl bg-surface shadow-2xl ring-1 ring-brand-900/10">

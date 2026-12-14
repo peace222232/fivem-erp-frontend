@@ -70,11 +70,15 @@ function Kpi({ icon: Icon, tone, label, value, note, noteTone, to }) {
 
 // Chart colours for each look (the chart draws in SVG, so it can't read the page's colour list).
 const CHART = {
-  light: { grid: '#EDE6D8', tick: '#64748b', cursor: '#F4EEE2', current: '#185FA5', bar: '#B5D4F4', tooltip: undefined, item: undefined },
+  light: {
+    grid: '#E8E8E6', tick: '#5F6469', cursor: '#F2F2F0', current: '#D9BE5C', bar: '#E4D498',
+    tooltip: { backgroundColor: '#FFFFFF', border: '1px solid #E8E8E6', borderRadius: 8, color: '#0B0B0B' },
+    item: { color: '#0B0B0B' },
+  },
   dark: {
-    grid: '#1F3A57', tick: '#8BA3BC', cursor: '#182E46', current: '#4E9BE6', bar: '#2D5F92',
-    tooltip: { backgroundColor: '#13263B', border: '1px solid #2B4A6B', borderRadius: 8, color: '#E6EEF6' },
-    item: { color: '#E6EEF6' },
+    grid: '#3A3A3A', tick: '#CACACA', cursor: '#303030', current: '#E4D498', bar: '#8C7F4E',
+    tooltip: { backgroundColor: '#262626', border: '1px solid #3A3A3A', borderRadius: 8, color: '#FCFCFC' },
+    item: { color: '#FCFCFC' },
   },
 };
 

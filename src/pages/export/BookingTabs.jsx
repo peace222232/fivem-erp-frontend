@@ -12,7 +12,7 @@ export default function BookingTabs({ active, onGo, children }) {
       onClick={() => active !== key && onGo(to)}
       className={cn(
         '-mb-px border-b-2 px-4 py-2 text-sm font-medium transition-colors',
-        active === key ? 'border-primary text-primary' : 'border-transparent text-slate-500 hover:text-slate-800'
+        active === key ? 'border-primary text-foreground' : 'border-transparent text-slate-500 hover:text-slate-800'
       )}
     >
       {label}

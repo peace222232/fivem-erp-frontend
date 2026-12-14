@@ -3,52 +3,59 @@
 @tailwind utilities;
 
 @layer base {
-  /* FIVEM look: warm cream page, white cards, FIVEM blue for actions, coral for urgent things. */
+  /* Look copied from the reference CRM: soft cream page, white cards, gold for actions, dark slate panels.
+     Values are the reference's own colours converted to HSL / RGB. */
   :root {
-    --background: 40 52% 97%;
-    --foreground: 210 35% 14%;
+    --background: 45 50% 98.4%;
+    --foreground: 0 0% 4.3%;
     --card: 0 0% 100%;
-    --card-foreground: 210 35% 14%;
-    --primary: 209 75% 37%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 40 45% 93%;
-    --secondary-foreground: 210 35% 14%;
-    --muted: 40 45% 93%;
-    --muted-foreground: 40 4% 40%;
-    --accent: 40 45% 94%;
-    --accent-foreground: 210 35% 14%;
-    --destructive: 0 65% 48%;
+    --card-foreground: 0 0% 4.3%;
+    --primary: 47 58.5% 74.5%;
+    --primary-foreground: 0 0% 4.3%;
+    --secondary: 214 34.7% 19.2%;
+    --secondary-foreground: 0 0% 100%;
+    --muted: 60 7.1% 94.5%;
+    --muted-foreground: 210 5% 39.2%;
+    --accent: 47 58.5% 74.5%;
+    --accent-foreground: 0 0% 4.3%;
+    --destructive: 351 46% 49.4%;
     --destructive-foreground: 0 0% 100%;
-    --border: 40 35% 89%;
-    --input: 40 30% 84%;
-    --ring: 209 75% 45%;
-    --radius: 0.625rem;
+    --border: 60 4.2% 90.6%;
+    --input: 30 5.9% 93.3%;
+    --ring: 47 58.5% 74.5%;
+    --radius: 0.65rem;
+
+    /* Status colours (stat cards, section icons). */
+    --c-success: 51 133 74;
+    --c-warning: 210 132 37;
+    --c-info: 31 125 207;
+    --c-error: 184 68 85;
 
     /* Colour families used by the screens (see tailwind.config.js). */
-    --c-brand-50: 230 241 251;
-    --c-brand-100: 181 212 244;
-    --c-brand-200: 133 183 235;
-    --c-brand-400: 55 138 221;
-    --c-brand-600: 24 95 165;
-    --c-brand-700: 18 75 133;
-    --c-brand-800: 12 68 124;
-    --c-brand-900: 12 45 72;
-    --c-sand-50: 252 250 246;
-    --c-sand-100: 244 238 226;
-    --c-sand-200: 237 230 216;
-    --c-sand-300: 224 214 195;
+    --c-brand-50: 252 251 245;
+    --c-brand-100: 250 246 234;
+    --c-brand-200: 244 238 214;
+    --c-brand-400: 228 212 152;
+    --c-brand-600: 228 212 152;
+    --c-brand-700: 205 188 120;
+    --c-brand-800: 133 105 28;
+    --c-brand-900: 11 11 11;
+    --c-sand-50: 246 245 244;
+    --c-sand-100: 242 242 240;
+    --c-sand-200: 232 232 230;
+    --c-sand-300: 220 219 216;
     --c-coral-50: 250 236 231;
     --c-coral-100: 245 196 179;
     --c-coral-400: 216 90 48;
     --c-coral-600: 153 60 29;
-    --c-slate-50: 248 250 252;
-    --c-slate-100: 241 245 249;
-    --c-slate-300: 203 213 225;
-    --c-slate-400: 148 163 184;
-    --c-slate-500: 100 116 139;
-    --c-slate-600: 71 85 105;
-    --c-slate-700: 51 65 85;
-    --c-slate-800: 30 41 59;
+    --c-slate-50: 249 250 251;
+    --c-slate-100: 243 244 246;
+    --c-slate-300: 209 213 219;
+    --c-slate-400: 156 163 175;
+    --c-slate-500: 107 114 128;
+    --c-slate-600: 75 85 99;
+    --c-slate-700: 55 65 81;
+    --c-slate-800: 31 41 55;
     --c-red-50: 254 242 242;
     --c-red-200: 254 202 202;
     --c-red-300: 252 165 165;
@@ -75,55 +82,61 @@
     --c-sky-50: 240 249 255;
     --c-sky-700: 3 105 161;
     --c-surface: 255 255 255;
-    --c-link: 24 95 165;
-    --c-link-strong: 18 75 133;
+    /* Links: a dark gold that stays readable on white. */
+    --c-link: 133 105 28;
+    --c-link-strong: 106 83 20;
   }
 
-  /* Dark mode: deep navy page, lighter navy cards, soft white text. Turned on by the sun/moon button. */
+  /* Dark mode, as in the reference: charcoal page, lighter charcoal cards, gold stays gold. */
   .dark {
     color-scheme: dark;
-    --background: 212 55% 10%;
-    --foreground: 210 47% 93%;
-    --card: 212 51% 15%;
-    --card-foreground: 210 47% 93%;
-    --primary: 211 61% 48%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 211 49% 18%;
-    --secondary-foreground: 210 47% 93%;
-    --muted: 211 49% 18%;
-    --muted-foreground: 211 26% 64%;
-    --accent: 211 49% 18%;
-    --accent-foreground: 210 47% 93%;
-    --destructive: 0 65% 52%;
-    --destructive-foreground: 0 0% 100%;
-    --border: 211 47% 23%;
-    --input: 211 43% 29%;
-    --ring: 211 70% 60%;
+    --background: 0 0% 10.6%;
+    --foreground: 0 0% 98.8%;
+    --card: 0 0% 14.9%;
+    --card-foreground: 0 0% 98.8%;
+    --primary: 47 58.5% 74.5%;
+    --primary-foreground: 0 0% 10.6%;
+    --secondary: 0 0% 89.4%;
+    --secondary-foreground: 0 0% 10.6%;
+    --muted: 0 0% 18.8%;
+    --muted-foreground: 0 0% 79.2%;
+    --accent: 47 58.5% 74.5%;
+    --accent-foreground: 0 0% 10.6%;
+    --destructive: 353 51.9% 58.4%;
+    --destructive-foreground: 0 0% 98.8%;
+    --border: 0 0% 22.7%;
+    --input: 0 0% 22.7%;
+    --ring: 47 58.5% 74.5%;
 
-    --c-brand-50: 21 50 79;
-    --c-brand-100: 31 70 112;
-    --c-brand-200: 45 95 146;
-    --c-brand-400: 78 155 230;
-    --c-brand-600: 47 120 196;
-    --c-brand-700: 42 108 178;
-    --c-brand-800: 169 203 239;
-    --c-brand-900: 230 238 246;
-    --c-sand-50: 15 32 51;
-    --c-sand-100: 24 46 70;
-    --c-sand-200: 31 58 87;
-    --c-sand-300: 43 74 107;
+    --c-success: 73 164 110;
+    --c-warning: 226 158 71;
+    --c-info: 88 154 237;
+    --c-error: 204 94 107;
+
+    --c-brand-50: 61 59 52;
+    --c-brand-100: 76 73 61;
+    --c-brand-200: 105 99 78;
+    --c-brand-400: 228 212 152;
+    --c-brand-600: 228 212 152;
+    --c-brand-700: 236 224 178;
+    --c-brand-800: 240 228 180;
+    --c-brand-900: 252 252 252;
+    --c-sand-50: 43 43 43;
+    --c-sand-100: 48 48 48;
+    --c-sand-200: 58 58 58;
+    --c-sand-300: 70 70 70;
     --c-coral-50: 58 30 20;
     --c-coral-100: 90 46 30;
     --c-coral-400: 224 106 63;
     --c-coral-600: 240 160 128;
-    --c-slate-50: 15 32 51;
-    --c-slate-100: 24 46 70;
-    --c-slate-300: 74 98 128;
-    --c-slate-400: 111 134 160;
-    --c-slate-500: 139 163 188;
-    --c-slate-600: 163 182 202;
-    --c-slate-700: 195 209 223;
-    --c-slate-800: 220 229 238;
+    --c-slate-50: 33 33 33;
+    --c-slate-100: 43 43 43;
+    --c-slate-300: 82 82 82;
+    --c-slate-400: 130 130 130;
+    --c-slate-500: 163 163 163;
+    --c-slate-600: 190 190 190;
+    --c-slate-700: 212 212 212;
+    --c-slate-800: 232 232 232;
     --c-red-50: 58 21 24;
     --c-red-200: 107 42 46;
     --c-red-300: 138 58 62;
@@ -149,16 +162,55 @@
     --c-emerald-800: 167 243 208;
     --c-sky-50: 15 46 64;
     --c-sky-700: 125 211 252;
-    --c-surface: 19 38 59;
-    --c-link: 125 180 234;
-    --c-link-strong: 169 203 239;
+    --c-surface: 38 38 38;
+    --c-link: 228 212 152;
+    --c-link-strong: 240 228 180;
   }
 
   * {
     @apply border-border;
+    outline-color: hsl(var(--ring) / 0.5);
   }
   body {
-    @apply bg-background text-foreground antialiased;
-    font-family: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    @apply bg-background font-sans text-foreground antialiased;
+  }
+
+  /* Thin gold scrollbars, as in the reference. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(var(--c-brand-400) / 0.4) transparent;
+  }
+  .dark * {
+    scrollbar-color: rgb(var(--c-brand-400) / 0.5) transparent;
+  }
+  *::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  *::-webkit-scrollbar-track {
+    background: transparent;
+    border-radius: 10px;
+  }
+  *::-webkit-scrollbar-thumb {
+    background: rgb(var(--c-brand-400) / 0.4);
+    border-radius: 10px;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
+  *::-webkit-scrollbar-thumb:hover {
+    background: rgb(var(--c-brand-400) / 0.6);
+    background-clip: padding-box;
+  }
+  .dark *::-webkit-scrollbar-thumb {
+    background: rgb(var(--c-brand-400) / 0.5);
+    background-clip: padding-box;
+  }
+  .dark *::-webkit-scrollbar-thumb:hover {
+    background: rgb(var(--c-brand-400) / 0.7);
+    background-clip: padding-box;
+  }
+
+  html {
+    scroll-behavior: smooth;
   }
 }

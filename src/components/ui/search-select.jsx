@@ -141,7 +141,7 @@ export default function SearchSelect({
               className={cn(
                 'flex cursor-pointer items-center gap-2 px-3 py-1.5',
                 i === active && 'bg-brand-50',
-                o.value === value && 'font-medium text-primary'
+                o.value === value && 'font-medium text-link'
               )}
             >
               <span className="flex-1 truncate">{o.label}</span>

@@ -6,7 +6,7 @@ export default function RowActions({ onEdit, onDelete, onReset }) {
     <div className="flex items-center gap-1">
       {onEdit && (
         <Button variant="ghost" size="icon" onClick={onEdit} title="Edit" aria-label="Edit">
-          <Pencil className="h-4 w-4 text-sky-700" />
+          <Pencil className="h-4 w-4 text-link" />
         </Button>
       )}
       {onReset && (

@@ -43,7 +43,7 @@ function PortPicker({ options, loading, value, onChange }) {
         {value.map((id) => {
           const p = byId.get(id);
           return (
-            <span key={id} className="inline-flex items-center gap-1 rounded bg-primary/10 py-0.5 pl-2 pr-1 text-xs text-primary">
+            <span key={id} className="inline-flex items-center gap-1 rounded bg-primary/15 py-0.5 pl-2 pr-1 text-xs text-brand-800">
               <span className="font-mono">{p ? p.code : '…'}</span>
               <button
                 type="button"
