@@ -120,6 +120,7 @@ export default {
         'pulse-glow': { '0%, 100%': { opacity: '0.6' }, '50%': { opacity: '1' } },
         'menu-in': { from: { opacity: '0', transform: 'translateY(-4px) scale(0.97)' }, to: { opacity: '1', transform: 'translateY(0) scale(1)' } },
         'fade-in': { from: { opacity: '0', transform: 'translateY(6px)' }, to: { opacity: '1', transform: 'translateY(0)' } },
+        'toast-progress': { from: { width: '100%' }, to: { width: '0%' } },
       },
       animation: {
         'overlay-in': 'overlay-in 200ms ease-out',
@@ -130,6 +131,7 @@ export default {
         'pulse-glow': 'pulse-glow 2s cubic-bezier(0.4, 0, 0.6, 1) infinite',
         'menu-in': 'menu-in 150ms ease-out',
         'fade-in': 'fade-in 0.4s ease-out both',
+        'toast-progress': 'toast-progress 5s linear forwards',
       },
       borderRadius: {
         xl: 'calc(var(--radius) + 4px)',

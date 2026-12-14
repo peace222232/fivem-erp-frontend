@@ -60,6 +60,7 @@ export function ConfirmDialog({ open, onClose, onConfirm, title, message, confir
       open={open}
       onClose={onClose}
       title={title}
+      className="bg-card"
       footer={
         <>
           <Button variant="ghost" onClick={onClose} disabled={busy} className="bg-muted text-muted-foreground hover:bg-muted/80">Cancel</Button>
