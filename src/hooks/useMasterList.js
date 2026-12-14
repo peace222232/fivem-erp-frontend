@@ -4,8 +4,9 @@ import { apiError } from '@/lib/utils';
 
 export const PAGE_SIZE = 15;
 
-/** Server-side search + pagination for a master list. */
-export function useMasterList(api) {
+/** Server-side search + pagination for a master list. pageSize sets the starting rows per page. */
+export function useMasterList(api, { pageSize = PAGE_SIZE } = {}) {
+  const [limit, setLimitState] = useState(pageSize);
   // ?search=… in the address (from the Ctrl+K search) fills the search box.
   const [urlParams] = useSearchParams();
   const urlSearch = urlParams.get('search') || '';
@@ -32,7 +33,7 @@ export function useMasterList(api) {
     setLoading(true);
     setError('');
     try {
-      const res = await api.list({ search: query, page, limit: PAGE_SIZE });
+      const res = await api.list({ search: query, page, limit });
       // If the last row on a page was deleted, step back a page.
       if (res.data.length === 0 && page > 1) setPage(page - 1);
       else setResult(res);
@@ -41,11 +42,16 @@ export function useMasterList(api) {
     } finally {
       setLoading(false);
     }
-  }, [api, query, page]);
+  }, [api, query, page, limit]);
 
   useEffect(() => {
     load();
   }, [load]);
 
-  return { search, setSearch, page, setPage, ...result, loading, error, reload: load };
+  const setLimit = (n) => {
+    setLimitState(n);
+    setPage(1);
+  };
+
+  return { search, setSearch, page, setPage, ...result, limit, setLimit, loading, error, reload: load };
 }

@@ -1,11 +1,14 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { FileDown, FileText, Loader2, CalendarCheck, X } from 'lucide-react';
+import {
+  Activity, Anchor, Building2, CalendarCheck, FileDown, FileText, Filter, Loader2, MapPin, Plus, RotateCcw, Search, X,
+} from 'lucide-react';
 import { Table, THead, TBody, TR, TH, TD } from '@/components/ui/table';
 import { ConfirmDialog } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { StatusPill } from '@/components/ui/badge';
+import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/components/ui/toast';
 import { useAuth } from '@/context/AuthContext';
 import http, { resource } from '@/api/http';
@@ -14,36 +17,81 @@ import { apiError, cn } from '@/lib/utils';
 import { BOOKING_STATUSES, containerSummary, fmtDate } from '@/lib/booking';
 import { exportBookings } from '@/lib/bookingExcel';
 import { downloadCro } from '@/lib/croPdf';
-import MasterShell from '@/components/master/MasterShell';
 import RowActions from '@/components/master/RowActions';
+import FilterSelect from '@/components/list/FilterSelect';
+import DateRangeFilter from '@/components/list/DateRangeFilter';
+import ColumnsMenu from '@/components/list/ColumnsMenu';
+import ListPagination, { PAGE_SIZES } from '@/components/list/ListPagination';
 import BookingTabs, { BOOKING_BASE } from './BookingTabs';
 import EmptyState from '@/components/ui/empty-state';
 import ContainerBlocks from '@/components/ContainerBlocks';
 
-const CHIP_TONE = {
-  '': 'bg-primary text-primary-foreground border-primary',
-  Pending: 'bg-amber-50 text-amber-800 border-amber-300',
-  Done: 'bg-emerald-50 text-emerald-800 border-emerald-300',
-  Cancelled: 'bg-red-50 text-red-700 border-red-300',
+// Remembered on this computer between visits (as the reference does).
+const FILTERS_KEY = 'fivem_booking_filters';
+const COLUMNS_KEY = 'fivem_booking_columns';
+const NO_FILTERS = { status: '', from: '', to: '', party: '', pol: '', pod: '' };
+
+// Columns that can be hidden. Tick box, Actions and Booking No always show.
+const COLUMN_LABELS = {
+  doNo: 'DO No',
+  bookingDate: 'Booking Date',
+  party: 'Booking Party',
+  route: 'POL → POD',
+  vessel: 'Vessel / Voyage',
+  containers: 'Containers',
+  status: 'Status',
+  rateAgreedBy: 'Rate Agreed By',
 };
+const ALL_COLUMNS = Object.fromEntries(Object.keys(COLUMN_LABELS).map((k) => [k, true]));
+
+const readSaved = (key) => {
+  try {
+    return JSON.parse(localStorage.getItem(key)) || {};
+  } catch {
+    return {};
+  }
+};
+const save = (key, value) => {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    /* private mode: just don't remember */
+  }
+};
+
+const TH_CLASS = 'whitespace-nowrap';
 
 export default function BookingSearch() {
   const navigate = useNavigate();
   const toast = useToast();
   const { isAdmin } = useAuth();
   const [urlParams] = useSearchParams();
-  const startStatus = BOOKING_STATUSES.includes(urlParams.get('status')) ? urlParams.get('status') : '';
-  const [filters, setFilters] = useState({ from: '', to: '', status: startStatus });
 
-  const params = useMemo(
-    () => Object.fromEntries(Object.entries(filters).filter(([, v]) => v)),
-    [filters]
-  );
+  // A link with ?status= (from the dashboard) opens with just that status; otherwise the last filters come back.
+  const [saved] = useState(() => readSaved(FILTERS_KEY));
+  const [filters, setFilters] = useState(() => {
+    const urlStatus = urlParams.get('status');
+    if (BOOKING_STATUSES.includes(urlStatus)) return { ...NO_FILTERS, status: urlStatus };
+    return Object.fromEntries(Object.keys(NO_FILTERS).map((k) => [k, typeof saved[k] === 'string' ? saved[k] : '']));
+  });
+  const [columns, setColumns] = useState(() => ({ ...ALL_COLUMNS, ...readSaved(COLUMNS_KEY) }));
+  const [options, setOptions] = useState({ parties: [], pols: [], pods: [] });
+
+  const params = useMemo(() => Object.fromEntries(Object.entries(filters).filter(([, v]) => v)), [filters]);
   const api = useMemo(() => {
     const base = resource('bookings');
     return { ...base, list: (p) => base.list({ ...p, ...params }) };
   }, [params]);
-  const list = useMasterList(api);
+  const list = useMasterList(api, { pageSize: PAGE_SIZES.includes(saved.limit) ? saved.limit : 20 });
+
+  useEffect(() => save(FILTERS_KEY, { ...filters, limit: list.limit }), [filters, list.limit]);
+  useEffect(() => save(COLUMNS_KEY, columns), [columns]);
+  useEffect(() => {
+    http
+      .get('/bookings/filter-options')
+      .then(({ data }) => setOptions(data))
+      .catch(() => {});
+  }, []);
 
   const [exporting, setExporting] = useState(false);
   const [exportingTicked, setExportingTicked] = useState(false);
@@ -53,16 +101,25 @@ export default function BookingSearch() {
   const [toDelete, setToDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
 
-  const setFilter = (k) => (e) => {
-    setFilters((f) => ({ ...f, [k]: e.target.value }));
+  const setFilter = (k) => (v) => {
+    setFilters((f) => ({ ...f, [k]: v }));
     list.setPage(1);
   };
-  const setStatus = (status) => {
-    setFilters((f) => ({ ...f, status }));
+  const setDates = (from, to) => {
+    setFilters((f) => ({ ...f, from, to }));
     list.setPage(1);
   };
+  const hasFilters = Object.values(filters).some(Boolean) || list.search.trim() !== '';
+  const resetFilters = () => {
+    setFilters(NO_FILTERS);
+    list.setSearch('');
+    list.setPage(1);
+  };
+
   const counts = list.statusCounts || {};
-  const datesWrong = filters.from && filters.to && filters.to < filters.from;
+  const statusOptions = BOOKING_STATUSES.map((s) => ({ value: s, label: s, count: counts[s] ?? 0 }));
+  const partyOptions = options.parties.map((p) => ({ value: p._id, label: p.partyName, hint: p.partyCode }));
+  const portOptions = (ports) => ports.map((p) => ({ value: p._id, label: p.name, hint: p.code }));
 
   const toExcel = async () => {
     setExporting(true);
@@ -81,7 +138,7 @@ export default function BookingSearch() {
     }
   };
 
-  // Excel of the ticked bookings only (the toolbar Excel button exports everything that matches the filters).
+  // Excel of the ticked bookings only (the Excel button at the top exports everything that matches the filters).
   const tickedToExcel = async () => {
     setExportingTicked(true);
     try {
@@ -132,160 +189,197 @@ export default function BookingSearch() {
     }
   };
 
+  const col = columns;
+  const colCount = 3 + Object.values(col).filter(Boolean).length;
+  const showSkeleton = list.loading;
+
   return (
-    <div className={cn(ticked.length > 0 && 'pb-24')}>
+    <div className={cn('space-y-6', ticked.length > 0 && 'pb-24')}>
       <BookingTabs active="search" onGo={navigate} />
 
-      <div className="mb-3 flex flex-wrap items-end gap-3">
-        <label className="space-y-1">
-          <span className="block text-xs font-medium text-slate-700">From Date</span>
-          <Input type="date" value={filters.from} onChange={setFilter('from')} className="w-40" />
-        </label>
-        <label className="space-y-1">
-          <span className="block text-xs font-medium text-slate-700">To Date</span>
-          <Input type="date" value={filters.to} onChange={setFilter('to')} className="w-40" min={filters.from || undefined} />
-        </label>
-        {(filters.from || filters.to) && (
-          <Button variant="ghost" size="sm" onClick={() => { setFilters((f) => ({ ...f, from: '', to: '' })); list.setPage(1); }}>
-            Clear dates
+      {/* Search + main buttons */}
+      <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
+        <div className="relative max-w-md flex-1">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            value={list.search}
+            onChange={(e) => list.setSearch(e.target.value)}
+            placeholder="Search Booking No, DO No, party, vessel, voyage…"
+            aria-label="Search"
+            className="h-10 bg-background/50 pl-9 transition-all focus:bg-background"
+          />
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="outline"
+            onClick={toExcel}
+            disabled={exporting || list.total === 0}
+            title="Export every booking that matches the filters"
+            className="h-10"
+          >
+            {exporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileDown className="h-4 w-4" />} Excel
           </Button>
-        )}
-        {datesWrong && <p className="pb-2 text-xs text-red-600">To Date is before From Date.</p>}
+          <Button onClick={() => navigate(`${BOOKING_BASE}/new`)} className="h-10 px-4 font-semibold shadow-sm transition-all hover:shadow-md">
+            <Plus className="h-4 w-4" />
+            <span className="hidden lg:inline">Add New Booking</span>
+            <span className="lg:hidden">Add Booking</span>
+          </Button>
+        </div>
       </div>
 
-      <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label="Filter by status">
-        {['', ...BOOKING_STATUSES].map((st) => {
-          const active = filters.status === st;
-          const n = counts[st || 'All'];
-          return (
-            <button
-              key={st || 'all'}
-              type="button"
-              onClick={() => setStatus(st)}
-              aria-pressed={active}
-              className={cn(
-                'inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors',
-                active ? CHIP_TONE[st] : 'border-sand-300 bg-surface text-slate-600 hover:border-sand-300 hover:bg-sand-50'
-              )}
-            >
-              {st || 'All'}
-              <span className={cn('rounded-full px-1.5 text-xs tabular-nums', active ? 'bg-white/25' : 'bg-sand-100 text-slate-500')}>
-                {n ?? 0}
-              </span>
-            </button>
-          );
-        })}
+      {/* Filter strip (from the reference) */}
+      <div className="rounded-xl border border-border/60 bg-muted/40 p-3 shadow-sm">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="hidden shrink-0 items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground sm:flex">
+            <Filter className="h-3.5 w-3.5" />
+            <span>Filters</span>
+          </div>
+          <div className="mx-1 hidden h-6 w-px shrink-0 bg-border/60 sm:block" />
+
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+            <FilterSelect icon={Activity} label="Status" allLabel="All Statuses" value={filters.status} onChange={setFilter('status')} options={statusOptions} />
+            <FilterSelect icon={Building2} label="Booking Party" allLabel="All Parties" value={filters.party} onChange={setFilter('party')} options={partyOptions} className="sm:w-[170px]" />
+            <FilterSelect icon={Anchor} label="POL" allLabel="All Loading Ports" value={filters.pol} onChange={setFilter('pol')} options={portOptions(options.pols)} />
+            <FilterSelect icon={MapPin} label="POD" allLabel="All Destinations" value={filters.pod} onChange={setFilter('pod')} options={portOptions(options.pods)} />
+            <DateRangeFilter from={filters.from} to={filters.to} onApply={setDates} />
+            <ColumnsMenu labels={COLUMN_LABELS} visible={columns} onChange={setColumns} />
+            {hasFilters && (
+              <Button variant="ghost" size="sm" onClick={resetFilters} className="h-8 shrink-0 gap-1.5 px-2 text-xs font-medium text-muted-foreground hover:text-foreground">
+                <RotateCcw className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Reset</span>
+              </Button>
+            )}
+          </div>
+        </div>
       </div>
 
-      <MasterShell
-        title="Search DO"
-        list={list}
-        searchPlaceholder="Booking No, DO No, party, vessel, voyage…"
-        onAdd={() => navigate(`${BOOKING_BASE}/new`)}
-        actions={
-          <>
-            <Button
-              variant="outline"
-              onClick={toExcel}
-              disabled={exporting || list.total === 0}
-              title="Export every booking that matches the filters"
-            >
-              {exporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileDown className="h-4 w-4" />} Excel
-            </Button>
-          </>
-        }
-      >
+      {/* Table */}
+      <div className="relative flex flex-col overflow-hidden rounded-2xl border border-border/60 bg-card shadow-sm">
+        {list.error && <div className="border-b border-error/30 bg-error/10 px-4 py-2 text-sm text-error">{list.error}</div>}
         <div className="overflow-x-auto">
           <Table>
             <THead>
-              <tr>
-                <TH className="w-8">
+              <tr className="h-12">
+                <TH className="w-[50px]">
                   <input
                     type="checkbox"
                     aria-label="Tick all bookings on this page"
                     checked={allOnPage}
                     onChange={togglePage}
                     disabled={pageIds.length === 0}
-                    className="h-4 w-4 cursor-pointer"
+                    className="h-4 w-4 cursor-pointer accent-[hsl(var(--primary))]"
                   />
                 </TH>
-                <TH className="w-24">Actions</TH>
-                <TH>Booking No</TH>
-                <TH>DO No</TH>
-                <TH>Booking Date</TH>
-                <TH>Booking Party</TH>
-                <TH>POL → POD</TH>
-                <TH>Vessel / Voyage</TH>
-                <TH>Containers</TH>
-                <TH>Status</TH>
-                <TH>Rate Agreed By</TH>
+                <TH className={cn(TH_CLASS, 'w-24')}>Actions</TH>
+                <TH className={TH_CLASS}>Booking No</TH>
+                {col.doNo && <TH className={TH_CLASS}>DO No</TH>}
+                {col.bookingDate && <TH className={TH_CLASS}>Booking Date</TH>}
+                {col.party && <TH className={cn(TH_CLASS, 'min-w-[150px]')}>Booking Party</TH>}
+                {col.route && <TH className={cn(TH_CLASS, 'min-w-[160px]')}>POL → POD</TH>}
+                {col.vessel && <TH className={TH_CLASS}>Vessel / Voyage</TH>}
+                {col.containers && <TH className={TH_CLASS}>Containers</TH>}
+                {col.status && <TH className={TH_CLASS}>Status</TH>}
+                {col.rateAgreedBy && <TH className={TH_CLASS}>Rate Agreed By</TH>}
               </tr>
             </THead>
             <TBody>
-              {list.data.map((b) => {
-                const first = b.lines[0];
-                return (
-                  <TR key={b._id} className={cn('cursor-pointer', ticked.includes(b._id) && 'bg-brand-50/60 hover:bg-brand-50')} onClick={() => navigate(`${BOOKING_BASE}/${b._id}/view`)}>
-                    <TD onClick={(e) => e.stopPropagation()}>
-                      <input
-                        type="checkbox"
-                        aria-label={`Tick booking ${b.bookingNo}`}
-                        checked={ticked.includes(b._id)}
-                        onChange={() => toggle(b._id)}
-                        className="h-4 w-4 cursor-pointer"
-                      />
-                    </TD>
-                    <TD onClick={(e) => e.stopPropagation()}>
-                      <RowActions
-                        onEdit={() => navigate(`${BOOKING_BASE}/${b._id}`)}
-                        onDelete={isAdmin ? () => setToDelete(b) : undefined}
-                      />
-                    </TD>
-                    <TD className="font-mono font-medium">{b.bookingNo}</TD>
-                    <TD className="font-mono">{b.doNo || '—'}</TD>
-                    <TD className="whitespace-nowrap">{fmtDate(b.bookingDate)}</TD>
-                    <TD>{b.bookingParty?.partyName || '—'}</TD>
-                    <TD className="min-w-[10rem] whitespace-normal">
-                      {b.portOfLoading?.place?.name || '—'} → {b.portOfDestination?.place?.name || '—'}
-                    </TD>
-                    <TD>
-                      {first ? (
-                        <>
-                          <div>{first.vessel?.vesselName || '—'}</div>
-                          <div className="text-xs text-muted-foreground">
-                            {first.voyage}{b.lines.length > 1 ? ` · +${b.lines.length - 1} line(s)` : ''}
-                          </div>
-                        </>
-                      ) : '—'}
-                    </TD>
-                    <TD className="min-w-[9rem]">
-                      {b.status === 'Cancelled' || !b.lines.length ? (
-                        <span className="text-xs text-muted-foreground">{containerSummary(b.lines) || '—'}</span>
-                      ) : (
-                        <div className="space-y-1">
-                          {b.lines.map((l) => (
-                            <ContainerBlocks
-                              key={l._id}
-                              label={`${l.size}${l.containerType}`}
-                              quantity={l.quantity}
-                              out={b.depotOut?.[l._id] || 0}
-                            />
-                          ))}
-                        </div>
-                      )}
-                    </TD>
-                    <TD><StatusPill status={b.status} /></TD>
-                    <TD>{b.rateAgreedBy?.name || '—'}</TD>
+              {showSkeleton &&
+                Array.from({ length: Math.min(list.limit, 10) }).map((_, i) => (
+                  <TR key={`skeleton-${i}`} className="h-16 hover:bg-transparent">
+                    <TD><Skeleton className="h-4 w-4" /></TD>
+                    <TD><Skeleton className="h-6 w-14" /></TD>
+                    <TD><Skeleton className="h-4 w-16" /></TD>
+                    {col.doNo && <TD><Skeleton className="h-4 w-14" /></TD>}
+                    {col.bookingDate && <TD><Skeleton className="h-4 w-20" /></TD>}
+                    {col.party && <TD><Skeleton className="h-4 w-32" /></TD>}
+                    {col.route && <TD><Skeleton className="h-4 w-36" /></TD>}
+                    {col.vessel && <TD><Skeleton className="h-4 w-24" /></TD>}
+                    {col.containers && <TD><Skeleton className="h-4 w-28" /></TD>}
+                    {col.status && <TD><Skeleton className="h-7 w-20 rounded-lg" /></TD>}
+                    {col.rateAgreedBy && <TD><Skeleton className="h-4 w-24" /></TD>}
                   </TR>
-                );
-              })}
-              {!list.loading && list.data.length === 0 && (
+                ))}
+
+              {!showSkeleton &&
+                list.data.map((b) => {
+                  const first = b.lines[0];
+                  return (
+                    <TR
+                      key={b._id}
+                      className={cn('h-16 cursor-pointer transition-all active:scale-[0.998]', ticked.includes(b._id) && 'bg-primary/10 hover:bg-primary/15')}
+                      onClick={() => navigate(`${BOOKING_BASE}/${b._id}/view`)}
+                    >
+                      <TD onClick={(e) => e.stopPropagation()}>
+                        <input
+                          type="checkbox"
+                          aria-label={`Tick booking ${b.bookingNo}`}
+                          checked={ticked.includes(b._id)}
+                          onChange={() => toggle(b._id)}
+                          className="h-4 w-4 cursor-pointer accent-[hsl(var(--primary))]"
+                        />
+                      </TD>
+                      <TD onClick={(e) => e.stopPropagation()}>
+                        <RowActions
+                          onEdit={() => navigate(`${BOOKING_BASE}/${b._id}`)}
+                          onDelete={isAdmin ? () => setToDelete(b) : undefined}
+                        />
+                      </TD>
+                      <TD className="font-mono text-[14px] font-bold text-foreground">{b.bookingNo}</TD>
+                      {col.doNo && <TD className="font-mono text-[13px] text-foreground/80">{b.doNo || '—'}</TD>}
+                      {col.bookingDate && (
+                        <TD className="whitespace-nowrap text-[13px] font-medium tabular-nums text-muted-foreground">{fmtDate(b.bookingDate)}</TD>
+                      )}
+                      {col.party && <TD className="text-[13px] font-semibold text-foreground">{b.bookingParty?.partyName || '—'}</TD>}
+                      {col.route && (
+                        <TD className="min-w-[10rem] whitespace-normal text-[13px] text-foreground/80">
+                          {b.portOfLoading?.place?.name || '—'} → {b.portOfDestination?.place?.name || '—'}
+                        </TD>
+                      )}
+                      {col.vessel && (
+                        <TD className="text-[13px]">
+                          {first ? (
+                            <>
+                              <div className="font-medium text-foreground">{first.vessel?.vesselName || '—'}</div>
+                              <div className="text-xs text-muted-foreground">
+                                {first.voyage}{b.lines.length > 1 ? ` · +${b.lines.length - 1} line(s)` : ''}
+                              </div>
+                            </>
+                          ) : '—'}
+                        </TD>
+                      )}
+                      {col.containers && (
+                        <TD className="min-w-[9rem]">
+                          {b.status === 'Cancelled' || !b.lines.length ? (
+                            <span className="text-xs text-muted-foreground">{containerSummary(b.lines) || '—'}</span>
+                          ) : (
+                            <div className="space-y-1">
+                              {b.lines.map((l) => (
+                                <ContainerBlocks
+                                  key={l._id}
+                                  label={`${l.size}${l.containerType}`}
+                                  quantity={l.quantity}
+                                  out={b.depotOut?.[l._id] || 0}
+                                />
+                              ))}
+                            </div>
+                          )}
+                        </TD>
+                      )}
+                      {col.status && <TD><StatusPill status={b.status} /></TD>}
+                      {col.rateAgreedBy && <TD className="text-[13px] text-foreground/80">{b.rateAgreedBy?.name || '—'}</TD>}
+                    </TR>
+                  );
+                })}
+
+              {!showSkeleton && list.data.length === 0 && (
                 <tr>
-                  <td colSpan={11} className="p-0">
-                    <EmptyState icon={CalendarCheck}>
-                      {list.search || params.from || params.to || params.status
-                        ? 'No bookings match these filters.'
-                        : 'No bookings yet. Click ADD NEW to create one.'}
+                  <td colSpan={colCount} className="p-0">
+                    <EmptyState
+                      icon={CalendarCheck}
+                      title={hasFilters ? 'No bookings found' : 'No bookings yet'}
+                      action={hasFilters && <Button variant="outline" size="sm" onClick={resetFilters}><RotateCcw className="h-3.5 w-3.5" /> Reset filters</Button>}
+                    >
+                      {hasFilters ? 'No bookings match these filters.' : 'Click Add New Booking to create one.'}
                     </EmptyState>
                   </td>
                 </tr>
@@ -293,7 +387,18 @@ export default function BookingSearch() {
             </TBody>
           </Table>
         </div>
-      </MasterShell>
+
+        <ListPagination
+          page={list.page}
+          pages={list.pages}
+          total={list.total}
+          pageSize={list.limit}
+          onPage={list.setPage}
+          onPageSize={list.setLimit}
+          loading={list.loading}
+          noun={list.total === 1 ? 'booking' : 'bookings'}
+        />
+      </div>
 
       {ticked.length > 0 && (
         <div
