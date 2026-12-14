@@ -111,22 +111,29 @@ function ContainerCards({ rows, saving, onPutBack, empty }) {
               </div>
               <div className="text-xs text-ice-100">
                 Out {fmtDate(c.outDate)}{c.portDoNo ? ` · Port DO ${c.portDoNo}` : ''}
+                {c.sailDate ? <> · Sailed {fmtDate(c.sailDate)}</> : c.portInDate ? <> · Port In {fmtDate(c.portInDate)}</> : null}
               </div>
               <div className="flex items-center justify-between gap-2">
                 <span className="flex min-w-0 items-center gap-1 text-xs text-white/90">
                   <UserRound className="h-3 w-3 shrink-0" />
                   <span className="truncate">Released by {c.outBy?.name || '—'}</span>
                 </span>
-                <button
-                  type="button"
-                  onClick={() => onPutBack(c)}
-                  disabled={busy}
-                  aria-label={`Put back ${c.containerNo}`}
-                  className="inline-flex shrink-0 items-center gap-1 rounded-md bg-white/15 px-2 py-1 text-xs font-medium hover:bg-white/25 disabled:cursor-wait"
-                >
-                  {busy ? <Loader2 className="h-3 w-3 animate-spin" /> : <Undo2 className="h-3 w-3" />}
-                  {busy ? 'Saving…' : 'Put back'}
-                </button>
+                {c.portInDate ? (
+                  <span className="shrink-0 rounded-md bg-white/15 px-2 py-1 text-xs font-medium" title="At the port: an Admin must undo its Port In before it can be put back">
+                    {c.sailDate ? 'Sailed' : 'At port'}
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => onPutBack(c)}
+                    disabled={busy}
+                    aria-label={`Put back ${c.containerNo}`}
+                    className="inline-flex shrink-0 items-center gap-1 rounded-md bg-white/15 px-2 py-1 text-xs font-medium hover:bg-white/25 disabled:cursor-wait"
+                  >
+                    {busy ? <Loader2 className="h-3 w-3 animate-spin" /> : <Undo2 className="h-3 w-3" />}
+                    {busy ? 'Saving…' : 'Put back'}
+                  </button>
+                )}
               </div>
             </div>
           </div>

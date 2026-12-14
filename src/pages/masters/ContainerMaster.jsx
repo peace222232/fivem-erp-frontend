@@ -20,15 +20,26 @@ import RowActions from '@/components/master/RowActions';
 import EmptyState from '@/components/ui/empty-state';
 
 export const CONTAINER_LINE = 'FIVEM SHIPPING';
-const STATUSES = ['Available', 'Depot Out'];
+const STATUSES = ['Available', 'Depot Out', 'Port In', 'Sailed'];
 const newContainer = () => ({ containerNo: '', size: '20', containerType: '', depot: '', purchaseDate: '', inDate: todayISO() });
 
-export const stockBadge = (c) =>
-  c.status === 'Depot Out' ? (
-    <StatusPill status="Depot Out">Depot Out{c.booking?.bookingNo ? ` · ${c.booking.bookingNo}` : ''}</StatusPill>
-  ) : (
-    <StatusPill status="Available" />
+/** Where the container is now: Available, or Depot Out → Port In → Sailed for a booking. */
+export const stageOf = (c) => (c.status !== 'Depot Out' ? 'Available' : c.sailDate ? 'Sailed' : c.portInDate ? 'Port In' : 'Depot Out');
+const STAGE_DATE = { 'Depot Out': 'outDate', 'Port In': 'portInDate', Sailed: 'sailDate' };
+const STAGE_PAGE = { 'Depot Out': '/export/container-depot-out', 'Port In': '/export/container-port-in' };
+
+export const stockBadge = (c) => {
+  const stage = stageOf(c);
+  if (stage === 'Available') return <StatusPill status="Available" />;
+  return (
+    <StatusPill status={stage} title={c[STAGE_DATE[stage]] ? `${stage} on ${fmtDate(c[STAGE_DATE[stage]])}` : undefined}>
+      {stage}{c.booking?.bookingNo ? ` · ${c.booking.bookingNo}` : ''}
+    </StatusPill>
   );
+};
+/** The page that shows this container's booking at its stage. */
+const stagePage = (c) =>
+  STAGE_PAGE[stageOf(c)] ? `${STAGE_PAGE[stageOf(c)]}?booking=${c.booking._id}` : `/export/booking-shipment/${c.booking._id}/view`;
 
 function ContainerForm({ open, onClose, onSaved, api, record, depotOptions }) {
   const toast = useToast();
@@ -202,7 +213,7 @@ export default function ContainerMaster() {
     }
   };
 
-  const counts = list.counts || { available: 0, depotOut: 0 };
+  const counts = list.counts || { available: 0, depotOut: 0, portIn: 0, sailed: 0 };
   const filtered = Object.values(filters).some(Boolean);
   const cols = isAdmin ? 9 : 8;
 
@@ -259,9 +270,11 @@ export default function ContainerMaster() {
               ))}
             </Select>
           </label>
-          <div className="ml-auto flex items-center gap-2 pb-1 text-sm">
+          <div className="ml-auto flex flex-wrap items-center gap-2 pb-1 text-sm">
             <Badge variant="success" dot>{counts.available} available</Badge>
             <Badge variant="info" dot>{counts.depotOut} depot out</Badge>
+            <Badge variant="coral" dot>{counts.portIn || 0} port in</Badge>
+            <Badge variant="default" dot>{counts.sailed || 0} sailed</Badge>
           </div>
         </div>
         <Table>
@@ -304,7 +317,7 @@ export default function ContainerMaster() {
                 <TD>{fmtDate(c.inDate)}</TD>
                 <TD>
                   {c.status === 'Depot Out' && c.booking ? (
-                    <Link to={`/export/container-depot-out?booking=${c.booking._id}`} title="Open in Container Depot Out">
+                    <Link to={stagePage(c)} title="Open the booking at this step">
                       {stockBadge(c)}
                     </Link>
                   ) : (

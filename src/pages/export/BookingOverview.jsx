@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   Anchor, ArrowLeft, BadgeIndianRupee, Boxes, CalendarCheck, CalendarClock, FilePlus2, FileText, History, Info, Loader2, MapPin,
-  PackageOpen, Pencil, ScrollText, Ship, UserRound,
+  PackageOpen, Pencil, ScrollText, Ship, UserRound, ArrowDownToLine, Sailboat,
 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import PageHeader from '@/components/dashboard/PageHeader';
@@ -22,6 +22,7 @@ import { BOOKING_BASE } from './BookingTabs';
 import { BL_BASE, BlTypeBadge, HoldBadge, SPLIT_BASE } from '@/lib/bl';
 
 const DEPOT_OUT = '/export/container-depot-out';
+const PORT_IN = '/export/container-port-in';
 
 const Fact = ({ label, children, className }) => (
   <div className={className}>
@@ -30,6 +31,8 @@ const Fact = ({ label, children, className }) => (
   </div>
 );
 
+const DAY = 24 * 60 * 60 * 1000;
+const sortTime = (a) => new Date(a.at).getTime() + (a.dateOnly ? DAY - 3 + a.dateOnly : 0);
 const fmtDateTime = (v) =>
   v ? new Date(v).toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
 
@@ -122,6 +125,9 @@ export default function BookingOverview() {
   const totalOut = b.lines.reduce((s, l) => s + (l.outCount || 0), 0);
   const hasDepot = b.lines.some((l) => l.depotId);
   const byLine = (lineId) => b.containers.filter((c) => String(c.bookingLine) === String(lineId));
+  const totalPortIn = b.containers.filter((c) => c.portInDate).length;
+  const totalSailed = b.containers.filter((c) => c.sailDate).length;
+  const waitingPortIn = b.containers.length - totalPortIn;
 
   // What we know happened, newest first. (Full change history is not stored yet.)
   const activity = [
@@ -129,13 +135,22 @@ export default function BookingOverview() {
       at: c.updatedAt, icon: PackageOpen,
       text: <><b className="font-medium">{c.outBy?.name || 'Someone'}</b> released <span className="font-mono">{c.containerNo}</span> ({c.size}{c.containerType})</>,
     })),
+    ...b.containers.filter((c) => c.portInDate).map((c) => ({
+      at: c.portInDate, dateOnly: 1, icon: ArrowDownToLine,
+      text: <><b className="font-medium">{c.portInBy?.name || 'Someone'}</b> ported in <span className="font-mono">{c.containerNo}</span></>,
+    })),
+    ...b.containers.filter((c) => c.sailDate).map((c) => ({
+      at: c.sailDate, dateOnly: 2, icon: Sailboat,
+      text: <><span className="font-mono">{c.containerNo}</span> sailed{c.sailVoyage ? ` (voyage ${c.sailVoyage})` : ''} · marked by <b className="font-medium">{c.sailBy?.name || 'someone'}</b></>,
+    })),
     b.updatedAt && b.updatedBy && String(b.updatedAt) !== String(b.createdAt)
       ? { at: b.updatedAt, icon: Pencil, text: <><b className="font-medium">{b.updatedBy.name}</b> last changed the booking</> }
       : null,
     { at: b.createdAt, icon: FilePlus2, text: <><b className="font-medium">{b.createdBy?.name || 'Someone'}</b> created the booking</> },
   ]
     .filter(Boolean)
-    .sort((x, y) => new Date(y.at) - new Date(x.at));
+    // Port In / Sailed have a day but no time: sort them at the end of that day, Sailed above Ported in.
+    .sort((x, y) => sortTime(y) - sortTime(x));
 
   return (
     <div className="space-y-6">
@@ -160,6 +175,11 @@ export default function BookingOverview() {
                 <PackageOpen className="h-4 w-4" /> Depot Out
               </Button>
             )}
+            {waitingPortIn > 0 && (
+              <Button variant="outline" onClick={() => navigate(`${PORT_IN}?booking=${b._id}`)}>
+                <ArrowDownToLine className="h-4 w-4" /> Port IN
+              </Button>
+            )}
             <Button variant="outline" onClick={toPdf} disabled={makingPdf}>
               {makingPdf ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileText className="h-4 w-4" />} CRO PDF
             </Button>
@@ -175,7 +195,7 @@ export default function BookingOverview() {
         <StatsCard
           title="Containers out"
           value={b.status === 'Cancelled' ? '—' : `${totalOut} / ${totalQty}`}
-          description={b.status === 'Cancelled' ? 'Booking cancelled' : totalQty - totalOut > 0 ? `${totalQty - totalOut} still in the depot` : 'All out of the depot'}
+          description={b.status === 'Cancelled' ? 'Booking cancelled' : [totalQty - totalOut > 0 ? `${totalQty - totalOut} still in the depot` : 'All out of the depot', totalOut ? `${totalPortIn} ported in · ${totalSailed} sailed` : ''].filter(Boolean).join(' · ')}
           icon={Boxes}
           colorClass={b.status !== 'Cancelled' && totalQty > 0 && totalOut === totalQty ? 'success' : 'primary'}
         />
@@ -222,6 +242,12 @@ export default function BookingOverview() {
                           <div key={c._id} className="rounded-lg border border-primary/25 bg-primary/10 px-3 py-2 text-xs">
                             <div className="font-mono text-sm font-semibold text-foreground">{c.containerNo}</div>
                             <div className="text-muted-foreground">Out {fmtDate(c.outDate)} · by {c.outBy?.name || '—'}</div>
+                            {(c.portInDate || c.sailDate) && (
+                              <div className="mt-0.5 font-medium text-foreground/80">
+                                {c.portInDate && <>Port In {fmtDate(c.portInDate)}</>}
+                                {c.sailDate && <> · Sailed {fmtDate(c.sailDate)}</>}
+                              </div>
+                            )}
                           </div>
                         ))}
                       </div>
@@ -289,13 +315,13 @@ export default function BookingOverview() {
                     </span>
                     <div className="text-sm text-foreground/90">{a.text}</div>
                     <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                      <CalendarClock className="h-3 w-3" /> {fmtDateTime(a.at)}
+                      <CalendarClock className="h-3 w-3" /> {a.dateOnly ? fmtDate(a.at) : fmtDateTime(a.at)}
                     </div>
                   </li>
                 ))}
               </ol>
               <p className="mt-4 flex items-start gap-1.5 text-xs text-muted-foreground">
-                <UserRound className="mt-0.5 h-3 w-3 shrink-0" /> Shows who created the booking, who last changed it, and who released each container that is out now.
+                <UserRound className="mt-0.5 h-3 w-3 shrink-0" /> Shows who created the booking, who last changed it, and who released, ported in and sailed each container that is out now.
               </p>
           </SectionCard>
         </div>

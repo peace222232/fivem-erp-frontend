@@ -1,5 +1,5 @@
 import {
-  LayoutDashboard, Database, Users, UserCheck, Ship, BadgeIndianRupee, MapPin, Handshake, CalendarCheck, Container, FileText, Anchor, Warehouse, Boxes, PackageOpen, FileSpreadsheet, Receipt, IdCard, Split, ScrollText,
+  LayoutDashboard, Database, Users, UserCheck, Ship, BadgeIndianRupee, MapPin, Handshake, CalendarCheck, Container, FileText, Anchor, Warehouse, Boxes, PackageOpen, FileSpreadsheet, Receipt, IdCard, Split, ScrollText, ArrowDownToLine, Sailboat,
 } from 'lucide-react';
 
 export const NAV = [
@@ -27,6 +27,8 @@ export const NAV = [
     children: [
       { label: 'Booking Shipment', to: '/export/booking-shipment', icon: CalendarCheck },
       { label: 'Container Depot Out', to: '/export/container-depot-out', icon: PackageOpen },
+      { label: 'Container Port IN', to: '/export/container-port-in', icon: ArrowDownToLine },
+      { label: 'Vessel Sailing', to: '/export/vessel-sailing', icon: Sailboat },
     ],
   },
   {

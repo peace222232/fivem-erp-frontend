@@ -22,11 +22,14 @@ function toItems(r) {
     ...r.containers.map((c) => ({
       key: `c${c._id}`, group: 'Containers', icon: Box,
       title: c.containerNo, mono: true,
-      sub: [c.sizeType, c.status === 'Depot Out' ? `Out for ${c.bookingNo || 'a booking'}` : `Available${c.depot ? ` at ${c.depot}` : ''}`].join(' · '),
+      sub: [c.sizeType, c.status === 'Available' ? `Available${c.depot ? ` at ${c.depot}` : ''}` : `For ${c.bookingNo || 'a booking'}`].join(' · '),
       status: c.status,
-      to: c.status === 'Depot Out' && c.bookingId
-        ? `/export/container-depot-out?booking=${c.bookingId}`
-        : `/masters/containers?search=${encodeURIComponent(c.containerNo)}`,
+      to: !c.bookingId || c.status === 'Available'
+        ? `/masters/containers?search=${encodeURIComponent(c.containerNo)}`
+        : {
+            'Depot Out': `/export/container-depot-out?booking=${c.bookingId}`,
+            'Port In': `/export/container-port-in?booking=${c.bookingId}`,
+          }[c.status] || `/export/booking-shipment/${c.bookingId}/view`,
     })),
     ...r.clients.map((c) => ({
       key: `p${c._id}`, group: 'Clients', icon: Users,

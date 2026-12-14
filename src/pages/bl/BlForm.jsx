@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
-  Boxes, Calculator, FileText, Hand, Info, Loader2, Lock, Package, Printer, Route, Save, Split, Users,
+  Boxes, Calculator, FileText, Hand, Info, Loader2, Lock, Package, Printer, Route, Sailboat, Save, Split, Users,
 } from 'lucide-react';
 import PageHeader from '@/components/dashboard/PageHeader';
 import SectionCard from '@/components/dashboard/SectionCard';
@@ -287,6 +287,22 @@ export default function BlForm() {
             Choose a BL No above. To make a new BL, go to{' '}
             <Link to={SPLIT_BASE} className="font-medium text-link hover:underline">Split or Merge BL</Link>.
           </p>
+        )}
+        {/* Export → Vessel Sailing: suggest SOB once the containers sailed; a person decides and saves. */}
+        {form && !locked && form.blType !== 'SOB' && bl.sailing?.sailed > 0 && (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-info/30 bg-info/10 px-3 py-2 text-sm" role="status">
+            <Sailboat className="h-4 w-4 shrink-0 text-info" />
+            <span className="flex-1">
+              Vessel sailed on <b className="font-semibold">{fmtDate(bl.sailing.date)}</b>
+              {bl.sailing.sailed < bl.sailing.total
+                ? ` (${bl.sailing.sailed} of ${bl.sailing.total} containers on this BL)`
+                : ' (all containers on this BL)'}
+              . Mark this BL as SOB?
+            </span>
+            <Button size="sm" variant="outline" onClick={() => setForm((f) => ({ ...f, blType: 'SOB', blDate: toInputDate(bl.sailing.date) }))}>
+              Mark SOB
+            </Button>
+          </div>
         )}
         {form && form.blType === 'SOB' && bl.blType !== 'SOB' && (
           <p className="flex items-start gap-2 rounded-xl border border-warning/30 bg-warning/10 px-3 py-2 text-sm text-warning">

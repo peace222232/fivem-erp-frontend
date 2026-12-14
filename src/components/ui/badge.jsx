@@ -36,11 +36,13 @@ const STATUS = {
   Cancelled: 'danger',
   Available: 'success',
   'Depot Out': 'info',
+  'Port In': 'coral',
+  Sailed: 'default',
 };
 
 /** A status pill with a dot, e.g. <StatusPill status="Pending" />. */
-export const StatusPill = ({ status, children, className }) => (
-  <Badge variant={STATUS[status] || 'muted'} dot className={className}>
+export const StatusPill = ({ status, children, className, ...props }) => (
+  <Badge variant={STATUS[status] || 'muted'} dot className={className} {...props}>
     {children ?? status}
   </Badge>
 );
