@@ -1,9 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
-  Anchor, ArrowLeft, CalendarClock, FilePlus2, FileText, History, Loader2, MapPin, PackageOpen, Pencil, Ship, UserRound,
+  Anchor, ArrowLeft, BadgeIndianRupee, Boxes, CalendarCheck, CalendarClock, FilePlus2, FileText, History, Info, Loader2, MapPin,
+  PackageOpen, Pencil, Ship, UserRound,
 } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card } from '@/components/ui/card';
+import PageHeader from '@/components/dashboard/PageHeader';
+import SectionCard from '@/components/dashboard/SectionCard';
+import StatsCard from '@/components/dashboard/StatsCard';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import { StatusPill } from '@/components/ui/badge';
 import EmptyState from '@/components/ui/empty-state';
@@ -100,9 +105,15 @@ export default function BookingOverview() {
   }
   if (!b) {
     return (
-      <p className="flex items-center justify-center gap-2 py-16 text-sm text-muted-foreground">
-        <Loader2 className="h-4 w-4 animate-spin" /> Loading booking…
-      </p>
+      <div className="space-y-6" aria-busy="true" aria-label="Loading booking">
+        <Skeleton className="h-4 w-28" />
+        <Skeleton className="h-12 w-80 max-w-full" />
+        <Skeleton className="h-5 w-64 max-w-full" />
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-28 rounded-xl" />)}
+        </div>
+        <Skeleton className="h-40 rounded-xl" />
+      </div>
     );
   }
 
@@ -127,26 +138,20 @@ export default function BookingOverview() {
 
   return (
     <div className="space-y-6">
-      <Link to={BOOKING_BASE} className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-link-strong">
+      <Link to={BOOKING_BASE} className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-link">
         <ArrowLeft className="h-4 w-4" /> All bookings
       </Link>
 
-      {/* Header */}
-      <Card className="overflow-hidden">
-        <div className="flex flex-wrap items-start justify-between gap-4 p-6">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-3">
-              <h2 className="font-display text-3xl text-brand-900">Booking <span className="font-mono">{b.bookingNo}</span></h2>
-              <StatusPill status={b.status} />
-            </div>
-            <p className="mt-1 text-sm text-slate-600">
-              {b.bookingParty?.partyName || '—'} · booked {fmtDate(b.bookingDate)}
-            </p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              DO No <span className="font-mono">{b.doNo || '—'}</span> · Ref No <span className="font-mono">{b.refNo || '—'}</span>
-              {b.portnetRefNo ? <> · Portnet <span className="font-mono">{b.portnetRefNo}</span></> : null}
-            </p>
-          </div>
+      <PageHeader
+        title="Booking"
+        highlightedText={<span className="font-mono">{b.bookingNo}</span>}
+        description={
+          <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <StatusPill status={b.status} />
+            <span>{b.bookingParty?.partyName || '—'} · booked {fmtDate(b.bookingDate)}</span>
+          </span>
+        }
+        action={
           <div className="flex flex-wrap gap-2">
             <Button onClick={() => navigate(`${BOOKING_BASE}/${b._id}`)}><Pencil className="h-4 w-4" /> Edit booking</Button>
             {hasDepot && b.status !== 'Cancelled' && (
@@ -158,24 +163,30 @@ export default function BookingOverview() {
               {makingPdf ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileText className="h-4 w-4" />} CRO PDF
             </Button>
           </div>
-        </div>
-        <div className="grid grid-cols-2 gap-4 border-t bg-sand-50 px-6 py-4 md:grid-cols-4">
-          <Fact label="Containers out">
-            {b.status === 'Cancelled' ? '—' : `${totalOut} of ${totalQty}`}
-          </Fact>
-          <Fact label="DO validity">{fmtDate(b.doValidity)}</Fact>
-          <Fact label="Salesperson">{b.salesperson?.name}</Fact>
-          <Fact label="Rate agreed by">{b.rateAgreedBy?.name}</Fact>
-        </div>
-      </Card>
+        }
+      />
+      <p className="-mt-3 text-xs text-muted-foreground">
+        DO No <span className="font-mono">{b.doNo || '—'}</span> · Ref No <span className="font-mono">{b.refNo || '—'}</span>
+        {b.portnetRefNo ? <> · Portnet <span className="font-mono">{b.portnetRefNo}</span></> : null}
+      </p>
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatsCard
+          title="Containers out"
+          value={b.status === 'Cancelled' ? '—' : `${totalOut} / ${totalQty}`}
+          description={b.status === 'Cancelled' ? 'Booking cancelled' : totalQty - totalOut > 0 ? `${totalQty - totalOut} still in the depot` : 'All out of the depot'}
+          icon={Boxes}
+          colorClass={b.status !== 'Cancelled' && totalQty > 0 && totalOut === totalQty ? 'success' : 'primary'}
+        />
+        <StatsCard title="DO validity" value={b.doValidity ? fmtDate(b.doValidity) : ''} valueClassName="whitespace-nowrap font-sans text-xl font-medium" icon={CalendarCheck} colorClass="info" />
+        <StatsCard title="Salesperson" value={b.salesperson?.name} valueClassName="truncate font-sans text-xl font-medium" icon={UserRound} colorClass="warning" />
+        <StatsCard title="Rate agreed by" value={b.rateAgreedBy?.name} valueClassName="truncate font-sans text-xl font-medium" icon={BadgeIndianRupee} colorClass="success" />
+      </div>
 
       {/* Route */}
-      <Card>
-        <CardHeader><CardTitle>Route</CardTitle></CardHeader>
-        <CardContent className="overflow-x-auto">
-          <RouteStrip booking={b} />
-        </CardContent>
-      </Card>
+      <SectionCard title="Route" description="From the place of receipt to the final destination." icon={MapPin} iconColor="info" contentClassName="overflow-x-auto">
+        <RouteStrip booking={b} />
+      </SectionCard>
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
         {/* Container lines */}
@@ -183,15 +194,15 @@ export default function BookingOverview() {
           {b.lines.map((l) => {
             const out = byLine(l._id);
             return (
-              <Card key={l._id}>
-                <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
-                  <CardTitle className="flex items-center gap-2">
-                    <Ship className="h-4 w-4 text-link" />
-                    Line {l.no}: {l.quantity} × {l.size}{l.containerType} {l.containerStatus}
-                  </CardTitle>
-                  {b.status !== 'Cancelled' && <ContainerBlocks quantity={l.quantity} out={l.outCount} />}
-                </CardHeader>
-                <CardContent className="space-y-4">
+              <SectionCard
+                key={l._id}
+                title={`Line ${l.no}: ${l.quantity} × ${l.size}${l.containerType} ${l.containerStatus || ''}`}
+                description={[l.vessel?.vesselName, l.voyage].filter(Boolean).join(' / ') || undefined}
+                icon={Ship}
+                iconColor="success"
+                contentClassName="space-y-4"
+                action={b.status !== 'Cancelled' && <ContainerBlocks quantity={l.quantity} out={l.outCount} />}
+              >
                   <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
                     <Fact label="Vessel / Voyage">{l.vessel?.vesselName}{l.voyage ? ` / ${l.voyage}` : ''}</Fact>
                     <Fact label="Depot">{l.depotId?.name}</Fact>
@@ -204,49 +215,43 @@ export default function BookingOverview() {
                   </div>
                   {out.length > 0 && (
                     <div>
-                      <div className="mb-2 text-[11px] font-medium uppercase tracking-wider text-slate-500">Containers out</div>
+                      <div className="mb-2 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">Containers out</div>
                       <div className="flex flex-wrap gap-2">
                         {out.map((c) => (
-                          <div key={c._id} className="rounded-lg border border-brand-100 bg-brand-50/60 px-3 py-2 text-xs">
-                            <div className="font-mono text-sm font-semibold text-brand-900">{c.containerNo}</div>
-                            <div className="text-slate-600">Out {fmtDate(c.outDate)} · by {c.outBy?.name || '—'}</div>
+                          <div key={c._id} className="rounded-lg border border-primary/25 bg-primary/10 px-3 py-2 text-xs">
+                            <div className="font-mono text-sm font-semibold text-foreground">{c.containerNo}</div>
+                            <div className="text-muted-foreground">Out {fmtDate(c.outDate)} · by {c.outBy?.name || '—'}</div>
                           </div>
                         ))}
                       </div>
                     </div>
                   )}
-                </CardContent>
-              </Card>
+              </SectionCard>
             );
           })}
           {!b.lines.length && (
-            <Card><EmptyState icon={Ship}>This booking has no container lines.</EmptyState></Card>
+            <Card className="rounded-xl"><EmptyState icon={Ship}>This booking has no container lines.</EmptyState></Card>
           )}
         </div>
 
         {/* Side: other details + activity */}
         <div className="space-y-4">
-          <Card>
-            <CardHeader><CardTitle>Other details</CardTitle></CardHeader>
-            <CardContent className="grid grid-cols-2 gap-4">
+          <SectionCard title="Other details" icon={Info} contentClassName="grid grid-cols-2 gap-4">
               <Fact label="Paymode">{b.paymode}</Fact>
               <Fact label="Detn. tariff">{b.detnTariff}</Fact>
               <Fact label="Attention" className="col-span-2">{b.attention}</Fact>
               <Fact label="Delivery agent" className="col-span-2">{b.deliveryAgent?.agentName}</Fact>
               {b.statusRemarks && <Fact label="Status remarks" className="col-span-2">{b.statusRemarks}</Fact>}
-            </CardContent>
-          </Card>
+          </SectionCard>
 
-          <Card>
-            <CardHeader><CardTitle className="flex items-center gap-2"><History className="h-4 w-4 text-link" /> Activity</CardTitle></CardHeader>
-            <CardContent>
+          <SectionCard title="Activity" description="Newest first." icon={History} iconColor="warning">
               <ol className="relative space-y-4 border-l border-sand-300 pl-5">
                 {activity.map((a, i) => (
                   <li key={i} className="relative">
                     <span className="absolute -left-[29px] flex h-6 w-6 items-center justify-center rounded-full bg-surface text-link ring-1 ring-sand-300">
                       <a.icon className="h-3.5 w-3.5" />
                     </span>
-                    <div className="text-sm text-slate-700">{a.text}</div>
+                    <div className="text-sm text-foreground/90">{a.text}</div>
                     <div className="flex items-center gap-1 text-xs text-muted-foreground">
                       <CalendarClock className="h-3 w-3" /> {fmtDateTime(a.at)}
                     </div>
@@ -256,8 +261,7 @@ export default function BookingOverview() {
               <p className="mt-4 flex items-start gap-1.5 text-xs text-muted-foreground">
                 <UserRound className="mt-0.5 h-3 w-3 shrink-0" /> Shows who created the booking, who last changed it, and who released each container that is out now.
               </p>
-            </CardContent>
-          </Card>
+          </SectionCard>
         </div>
       </div>
     </div>

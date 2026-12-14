@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Loader2, Boxes } from 'lucide-react';
+import { Box, Boxes, Loader2 } from 'lucide-react';
 import { Table, THead, TBody, TR, TH, TD } from '@/components/ui/table';
 import { Dialog, ConfirmDialog } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -210,6 +210,7 @@ export default function ContainerMaster() {
     <>
       <MasterShell
         title="Container Detail"
+        icon={Box}
         list={list}
         searchPlaceholder="Search container no…"
         onAdd={
@@ -319,7 +320,7 @@ export default function ContainerMaster() {
                   {list.search || filtered
                     ? 'No containers match your search.'
                     : isAdmin
-                      ? 'No containers yet. Click ADD NEW to add one.'
+                      ? 'No containers yet. Click Add New to add one.'
                       : 'No containers yet. An Admin can add them.'}
                   </EmptyState>
                 </td>

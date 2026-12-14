@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Loader2, Anchor } from 'lucide-react';
+import { Anchor, Building2, Loader2 } from 'lucide-react';
 import { Table, THead, TBody, TR, TH, TD } from '@/components/ui/table';
 import { Dialog, ConfirmDialog } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -141,6 +141,7 @@ export default function CarrierMaster() {
     <>
       <MasterShell
         title="Carrier Detail"
+        icon={Building2}
         list={list}
         searchPlaceholder="Search code, name, phone, email…"
         onAdd={
@@ -189,7 +190,7 @@ export default function CarrierMaster() {
                   {list.search
                     ? 'No carriers match your search.'
                     : isAdmin
-                      ? 'No carriers yet. Click ADD NEW to create one.'
+                      ? 'No carriers yet. Click Add New to create one.'
                       : 'No carriers yet. An Admin can add them.'}
                   </EmptyState>
                 </td>

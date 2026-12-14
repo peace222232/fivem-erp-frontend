@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Loader2, MapPin } from 'lucide-react';
+import { Anchor, Loader2, MapPin } from 'lucide-react';
 import { Table, THead, TBody, TR, TH, TD } from '@/components/ui/table';
 import { Dialog, ConfirmDialog } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -136,6 +136,7 @@ export default function PortMaster() {
     <>
       <MasterShell
         title="Port Detail"
+        icon={Anchor}
         list={list}
         searchPlaceholder="Search code, name, country…"
         actions={
@@ -191,7 +192,7 @@ export default function PortMaster() {
               <tr>
                 <td colSpan={5} className="p-0">
                   <EmptyState icon={MapPin}>
-                  {list.search || typeFilter ? 'No ports match your search.' : 'No ports yet. Click ADD NEW to create one.'}
+                  {list.search || typeFilter ? 'No ports match your search.' : 'No ports yet. Click Add New to create one.'}
                   </EmptyState>
                 </td>
               </tr>

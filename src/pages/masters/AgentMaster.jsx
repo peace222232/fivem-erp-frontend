@@ -214,6 +214,7 @@ export default function AgentMaster() {
     <>
       <MasterShell
         title="Agent Detail"
+        icon={Handshake}
         list={list}
         searchPlaceholder="Search agent, or a port it covers…"
         onAdd={() => {
@@ -267,7 +268,7 @@ export default function AgentMaster() {
               <tr>
                 <td colSpan={4} className="p-0">
                   <EmptyState icon={Handshake}>
-                  {list.search ? 'No agent matches your search.' : 'No agents yet. Click ADD NEW to create one.'}
+                  {list.search ? 'No agent matches your search.' : 'No agents yet. Click Add New to create one.'}
                   </EmptyState>
                 </td>
               </tr>

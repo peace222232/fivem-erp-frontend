@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { Eye, FilePlus2, Loader2, Pencil, Plus, Save, Trash2, X } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { ClipboardCheck, Eye, FilePlus2, FileText, Loader2, Pencil, Plus, Route, Save, Ship, Trash2, X } from 'lucide-react';
+import { Card } from '@/components/ui/card';
+import SectionCard from '@/components/dashboard/SectionCard';
 import { Button } from '@/components/ui/button';
 import { Input, Select } from '@/components/ui/input';
 import { StatusPill } from '@/components/ui/badge';
@@ -365,7 +366,7 @@ export default function BookingForm() {
       {header}
 
       {serverErrors.length > 0 && (
-        <div role="alert" className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+        <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
           <p className="font-medium">The booking was not saved:</p>
           <ul className="mt-1 list-disc pl-5">
             {serverErrors.map((m) => <li key={m}>{m}</li>)}
@@ -374,19 +375,22 @@ export default function BookingForm() {
       )}
 
       {/* ---------- Booking details ---------- */}
-      <Card>
-        <CardHeader className="flex-row items-center justify-between">
-          <CardTitle>Booking Details</CardTitle>
-          {id && (
+      <SectionCard
+        title="Booking Details"
+        description="Party, people and terms for this booking."
+        icon={FileText}
+        contentClassName="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4"
+        action={
+          id && (
             <div className="flex items-center gap-3">
               <StatusPill status={form.status} />
               <Button variant="outline" size="sm" onClick={() => navigate(`${BOOKING_BASE}/${id}/view`)}>
                 <Eye className="h-4 w-4" /> Overview
               </Button>
             </div>
-          )}
-        </CardHeader>
-        <CardContent className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          )
+        }
+      >
           <FormField label="Booking No" htmlFor="bkNo">
             <Input id="bkNo" value={form.bookingNo} placeholder="Given when you save" disabled className="font-mono" />
           </FormField>
@@ -436,7 +440,7 @@ export default function BookingForm() {
           <div className="hidden lg:block" />
 
           <fieldset className="sm:col-span-2 lg:col-span-4">
-            <legend className="mb-1 text-xs font-medium text-slate-700">Free days</legend>
+            <legend className="mb-1 text-xs font-medium text-foreground/80">Free days</legend>
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
               {FREE_DAYS.map(([k, label]) => (
                 <FormField key={k} label={label} htmlFor={`bk-${k}`} error={errors[k]}>
@@ -445,24 +449,24 @@ export default function BookingForm() {
               ))}
             </div>
           </fieldset>
-        </CardContent>
-      </Card>
+      </SectionCard>
 
       {/* ---------- Routing ---------- */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Routing</CardTitle>
-          <p className="text-xs text-muted-foreground">Each place shows only the agents that cover it (Agent Master).</p>
-        </CardHeader>
-        <CardContent className="space-y-2">
-          <div className="hidden grid-cols-[10rem_1fr_1fr] gap-3 px-1 text-xs font-medium text-slate-500 md:grid">
+      <SectionCard
+        title="Routing"
+        description="Each place shows only the agents that cover it (Agent Master)."
+        icon={Route}
+        iconColor="info"
+        contentClassName="space-y-2"
+      >
+          <div className="hidden grid-cols-[10rem_1fr_1fr] gap-3 px-1 text-xs font-medium text-muted-foreground md:grid">
             <span>Place</span><span>Port / ICD</span><span>BR / Agent</span>
           </div>
           {LEGS.map(({ key, label, kind, required }) => {
             const agents = agentOptions(form[key].place);
             return (
               <div key={key} className="grid grid-cols-1 items-start gap-1 rounded-md border border-transparent md:grid-cols-[10rem_1fr_1fr] md:gap-3">
-                <label htmlFor={`leg-${key}`} className="pt-2 text-xs font-medium text-slate-700">
+                <label htmlFor={`leg-${key}`} className="pt-2 text-xs font-medium text-foreground/80">
                   {label}{required && <span className="ml-0.5 text-destructive">*</span>}
                 </label>
                 <div>
@@ -488,17 +492,22 @@ export default function BookingForm() {
             );
           })}
           <div className="grid grid-cols-1 items-start gap-1 border-t pt-3 md:grid-cols-[10rem_1fr_1fr] md:gap-3">
-            <label htmlFor="deliveryAgent" className="pt-2 text-xs font-medium text-slate-700">Delivery Agent</label>
+            <label htmlFor="deliveryAgent" className="pt-2 text-xs font-medium text-foreground/80">Delivery Agent</label>
             <SearchSelect id="deliveryAgent" value={form.deliveryAgent} onChange={(v) => setField('deliveryAgent', v)}
               options={lists.allAgents} placeholder="Choose an agent…" />
           </div>
-        </CardContent>
-      </Card>
+      </SectionCard>
 
       {/* ---------- Vessel details ---------- */}
-      <Card id="vessel-details" className="scroll-mt-4">
-        <CardHeader className="gap-3">
-          <CardTitle>Vessel Details</CardTitle>
+      <SectionCard
+        id="vessel-details"
+        className="scroll-mt-4"
+        title="Vessel Details"
+        description="Generate the Ref and DO numbers, then insert one line per vessel and container type."
+        icon={Ship}
+        iconColor="success"
+        contentClassName="space-y-5"
+      >
           <div className="flex flex-wrap items-end gap-3">
             <FormField label="Ref No" htmlFor="bkRef">
               <Input id="bkRef" value={form.refNo} disabled placeholder="—" className="w-28 font-mono" />
@@ -516,16 +525,14 @@ export default function BookingForm() {
               GENERATE DO NO
             </Button>
           </div>
-        </CardHeader>
-        <CardContent className="space-y-5">
           {!line ? (
-            <p className="rounded-md border border-dashed bg-slate-50 px-4 py-6 text-center text-sm text-muted-foreground">
+            <p className="rounded-xl border border-dashed bg-muted/30 px-4 py-6 text-center text-sm text-muted-foreground">
               Press <b>GENERATE REF.</b> and then <b>GENERATE DO NO</b> to add vessel and container details.
             </p>
           ) : (
-            <div className="rounded-md border bg-slate-50/60 p-4">
+            <div className="rounded-xl border border-primary/30 bg-primary/5 p-4">
               <div className="mb-3 flex items-center justify-between">
-                <h4 className="text-sm font-semibold text-slate-700">
+                <h4 className="text-sm font-semibold text-foreground">
                   {lineIndex >= 0 ? `Editing line ${lineIndex + 1}` : 'New container line'}
                 </h4>
               </div>
@@ -552,7 +559,7 @@ export default function BookingForm() {
             </div>
           )}
 
-          <div className="overflow-x-auto rounded-md border">
+          <div className="overflow-hidden rounded-xl border border-border/60">
             <Table>
               <THead>
                 <tr>
@@ -570,7 +577,7 @@ export default function BookingForm() {
               </THead>
               <TBody>
                 {form.lines.map((l, i) => (
-                  <TR key={l._id || i} className={cn(i === lineIndex && 'bg-sky-50')}>
+                  <TR key={l._id || i} className={cn(i === lineIndex && 'bg-primary/10')}>
                     <TD>{i + 1}</TD>
                     <TD>
                       <div className="font-medium">{lists.vesselName.get(l.vessel) || 'Vessel not in master'}</div>
@@ -601,7 +608,7 @@ export default function BookingForm() {
                     <TD>
                       <div className="flex gap-1">
                         <Button variant="ghost" size="icon" onClick={() => editLine(i)} title="Edit line" aria-label={`Edit line ${i + 1}`}>
-                          <Pencil className="h-4 w-4 text-sky-700" />
+                          <Pencil className="h-4 w-4 text-link" />
                         </Button>
                         <Button variant="ghost" size="icon" onClick={() => removeLine(i)} title="Remove line" aria-label={`Remove line ${i + 1}`}>
                           <Trash2 className="h-4 w-4 text-red-600" />
@@ -618,15 +625,16 @@ export default function BookingForm() {
               </TBody>
             </Table>
           </div>
-        </CardContent>
-      </Card>
+      </SectionCard>
 
       {/* ---------- Status ---------- */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Status</CardTitle>
-        </CardHeader>
-        <CardContent className="grid grid-cols-1 gap-3 lg:grid-cols-4">
+      <SectionCard
+        title="Status"
+        description="Where this booking stands, and notes for the team."
+        icon={ClipboardCheck}
+        iconColor="warning"
+        contentClassName="grid grid-cols-1 gap-3 lg:grid-cols-4"
+      >
           <FormField label="Booking Status" htmlFor="bkStatus">
             <Select id="bkStatus" value={form.status} onChange={set('status')}>
               {BOOKING_STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
@@ -639,8 +647,7 @@ export default function BookingForm() {
             hint="Internal only, never emailed. The destination office sees it when making the invoice.">
             <textarea id="bkSrr" value={form.srrNote} onChange={set('srrNote')} maxLength={2000} rows={4} className={textareaClass} />
           </FormField>
-        </CardContent>
-      </Card>
+      </SectionCard>
 
       <div className="flex justify-end gap-2">
         <Button onClick={save} disabled={saving}>

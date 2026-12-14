@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Download, FileUp, Loader2 } from 'lucide-react';
+import { Download, FileUp, Loader2, Ship } from 'lucide-react';
 import { Table, THead, TBody, TR, TH, TD } from '@/components/ui/table';
 import { Dialog, ConfirmDialog } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -134,6 +134,7 @@ export default function VesselMaster() {
     <>
       <MasterShell
         title="Vessel Detail"
+        icon={Ship}
         list={list}
         searchPlaceholder="Search code, name, IMO…"
         actions={
@@ -184,7 +185,7 @@ export default function VesselMaster() {
             {!list.loading && list.data.length === 0 && (
               <tr>
                 <td colSpan={4} className="py-12 text-center text-sm text-muted-foreground">
-                  {list.search ? 'No vessels match your search.' : 'No vessels yet. Click ADD NEW to create one.'}
+                  {list.search ? 'No vessels match your search.' : 'No vessels yet. Click Add New to create one.'}
                 </td>
               </tr>
             )}

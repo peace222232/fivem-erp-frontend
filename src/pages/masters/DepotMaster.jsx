@@ -174,6 +174,7 @@ export default function DepotMaster() {
     <>
       <MasterShell
         title="Depot Detail"
+        icon={Warehouse}
         list={list}
         searchPlaceholder="Search depot, location, phone…"
         onAdd={
@@ -237,7 +238,7 @@ export default function DepotMaster() {
                   {list.search
                     ? 'No depots match your search.'
                     : isAdmin
-                      ? 'No depots yet. Click ADD NEW to create one.'
+                      ? 'No depots yet. Click Add New to create one.'
                       : 'No depots yet. An Admin can add them.'}
                   </EmptyState>
                 </td>

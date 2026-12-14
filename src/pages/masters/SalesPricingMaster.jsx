@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Loader2, BadgeIndianRupee } from 'lucide-react';
+import { BadgeDollarSign, BadgeIndianRupee, Loader2 } from 'lucide-react';
 import { Table, THead, TBody, TR, TH, TD } from '@/components/ui/table';
 import { Dialog, ConfirmDialog } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -139,6 +139,7 @@ export default function SalesPricingMaster() {
     <>
       <MasterShell
         title="Sales & Pricing Detail"
+        icon={BadgeDollarSign}
         list={list}
         searchPlaceholder="Search code, name, designation, email…"
         onAdd={() => {
@@ -182,7 +183,7 @@ export default function SalesPricingMaster() {
               <tr>
                 <td colSpan={6} className="p-0">
                   <EmptyState icon={BadgeIndianRupee}>
-                  {list.search ? 'No one matches your search.' : 'No salespersons or pricing persons yet. Click ADD NEW to create one.'}
+                  {list.search ? 'No one matches your search.' : 'No salespersons or pricing persons yet. Click Add New to create one.'}
                   </EmptyState>
                 </td>
               </tr>

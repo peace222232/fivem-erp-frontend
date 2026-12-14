@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Loader2, RefreshCw, PackageOpen, Undo2, UserRound } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Loader2, PackageCheck, RefreshCw, PackageOpen, Search, Undo2, UserRound, Warehouse } from 'lucide-react';
+import PageHeader from '@/components/dashboard/PageHeader';
+import SectionCard from '@/components/dashboard/SectionCard';
 import { Button } from '@/components/ui/button';
 import { Input, Select } from '@/components/ui/input';
 import { StatusPill } from '@/components/ui/badge';
@@ -46,13 +47,13 @@ function ContainerList({ rows, saving, onTick, tickLabel, dateKey, dateLabel, em
           {rows.map((c) => {
             const busy = saving.has(c._id);
             return (
-              <TR key={c._id} className={cn(busy && 'bg-sky-50')}>
+              <TR key={c._id} className={cn(busy && 'bg-primary/10')}>
                 <TD>
                   {busy ? (
-                    <Loader2 className="h-4 w-4 animate-spin text-sky-700" aria-label={`Saving ${c.containerNo}`} />
+                    <Loader2 className="h-4 w-4 animate-spin text-link" aria-label={`Saving ${c.containerNo}`} />
                   ) : (
                     <input type="checkbox" aria-label={`${tickLabel} ${c.containerNo}`} checked={false}
-                      onChange={() => onTick(c)} disabled={disabled} className="h-4 w-4 cursor-pointer accent-sky-700" />
+                      onChange={() => onTick(c)} disabled={disabled} className="h-4 w-4 cursor-pointer accent-primary" />
                   )}
                 </TD>
                 <TD className="font-mono font-semibold">{c.containerNo}</TD>
@@ -285,10 +286,15 @@ export default function ContainerDepotOut() {
   const pol = booking?.portOfLoading?.place;
 
   return (
-    <div className="space-y-4">
-      <Card>
-        <CardHeader className="gap-3">
-          <CardTitle>Container Depot Out</CardTitle>
+    <div className="animate-fade-in space-y-6">
+      <PageHeader title="Container" highlightedText="Depot Out" description="Take containers out of the depot for a booking, or put them back." />
+
+      <SectionCard
+        title="Find the booking"
+        description="Only bookings whose container lines have a depot are listed."
+        icon={Search}
+        contentClassName="space-y-4"
+      >
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <FormField label="Booking No" htmlFor="doBooking">
               <SearchSelect id="doBooking" value={bookingId} onChange={(v) => choose(v)} options={pickers.bookingNo}
@@ -303,10 +309,8 @@ export default function ContainerDepotOut() {
                 placeholder="Type a Ref No…" emptyText="No booking with a depot found" />
             </FormField>
           </div>
-        </CardHeader>
-        <CardContent>
           {!bookingId && (
-            <p className="rounded-md border border-dashed bg-slate-50 px-4 py-6 text-center text-sm text-muted-foreground">
+            <p className="rounded-xl border border-dashed bg-muted/30 px-4 py-6 text-center text-sm text-muted-foreground">
               Choose a Booking No, DO No or Ref No. Only bookings whose container lines have a depot are listed.
             </p>
           )}
@@ -315,10 +319,10 @@ export default function ContainerDepotOut() {
               <Loader2 className="h-4 w-4 animate-spin" /> Loading…
             </p>
           )}
-          {loadError && <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{loadError}</p>}
+          {loadError && <p className="rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive" role="alert">{loadError}</p>}
           {booking && !loading && (
             <div className="space-y-4">
-              <div className="grid grid-cols-2 gap-4 rounded-md border bg-slate-50/60 p-4 md:grid-cols-4">
+              <div className="grid grid-cols-2 gap-4 rounded-xl border border-primary/25 bg-primary/5 p-4 md:grid-cols-4">
                 <Detail label="Booking No">{booking.bookingNo}</Detail>
                 <Detail label="Booking Date">{fmtDate(booking.bookingDate)}</Detail>
                 <Detail label="DO No / Ref No">{booking.doNo} / {booking.refNo}</Detail>
@@ -348,7 +352,7 @@ export default function ContainerDepotOut() {
               </div>
 
               {line && (
-                <div className="grid grid-cols-2 gap-4 rounded-md border p-4 md:grid-cols-4">
+                <div className="grid grid-cols-2 gap-4 rounded-xl border border-border/60 p-4 md:grid-cols-4">
                   <Detail label="Vessel / Voyage">
                     {line.vessel?.vesselName} {line.voyage && `/ ${line.voyage}`}
                   </Detail>
@@ -365,16 +369,17 @@ export default function ContainerDepotOut() {
               )}
             </div>
           )}
-        </CardContent>
-      </Card>
+      </SectionCard>
 
       {booking && line && !loading && (
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-          <Card>
-            <CardHeader className="flex-row flex-wrap items-center justify-between gap-2">
-              <CardTitle className="text-base">
-                Available at {line.depotId?.name} <span className="font-normal text-muted-foreground">({data.available.length})</span>
-              </CardTitle>
+          <SectionCard
+            title={`Available (${data.available.length})`}
+            description={`At ${line.depotId?.name || 'the depot'}. Tick a container to take it out.`}
+            icon={Warehouse}
+            iconColor="info"
+            contentClassName="space-y-3"
+            action={
               <div className="flex gap-2">
                 <Input aria-label="Search container no" placeholder="Search container no…" value={search}
                   onChange={(e) => setSearch(e.target.value)} className="h-9 w-48" />
@@ -382,8 +387,8 @@ export default function ContainerDepotOut() {
                   <RefreshCw className="h-4 w-4" />
                 </Button>
               </div>
-            </CardHeader>
-            <CardContent className="space-y-3">
+            }
+          >
               <ContainerList rows={available} saving={saving} onTick={takeOut} tickLabel="Take out"
                 disabled={!remaining || booking.status === 'Cancelled'}
                 dateKey="inDate" dateLabel="In Date"
@@ -395,22 +400,20 @@ export default function ContainerDepotOut() {
                     ? `Tick a container to take it out of the depot · this line needs ${remaining} more`
                     : 'This line has all its containers out.'}
               </p>
-            </CardContent>
-          </Card>
+          </SectionCard>
 
-          <Card>
-            <CardHeader className="flex-row flex-wrap items-center justify-between gap-2">
-              <CardTitle className="text-base">
-                Depot Out for this line <span className="font-normal text-muted-foreground">({data.out.length})</span>
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3">
+          <SectionCard
+            title={`Depot Out for this line (${data.out.length})`}
+            description="Containers already taken out."
+            icon={PackageCheck}
+            iconColor="success"
+            contentClassName="space-y-3"
+          >
               <ContainerCards rows={data.out} saving={saving} onPutBack={putBack} empty="No containers out yet." />
               {data.out.length > 0 && (
                 <p className="text-sm text-muted-foreground">Click Put back to return a container to the depot as Available.</p>
               )}
-            </CardContent>
-          </Card>
+          </SectionCard>
         </div>
       )}
     </div>

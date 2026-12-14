@@ -1,4 +1,4 @@
-import { Users } from 'lucide-react';
+import { UserCheck, Users } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Table, THead, TBody, TR, TH, TD } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
@@ -73,6 +73,7 @@ export default function PartyMaster({ config }) {
     <>
       <MasterShell
         title={`${label}'s Detail`}
+        icon={config.isConsignee ? UserCheck : Users}
         list={list}
         onAdd={openNew}
         searchPlaceholder={`Search code, name, city, GST…`}
@@ -106,7 +107,7 @@ export default function PartyMaster({ config }) {
               <tr>
                 <td colSpan={allColumns.length + 1} className="p-0">
                   <EmptyState icon={Users}>
-                  {list.search ? 'No records match your search.' : `No ${label.toLowerCase()}s yet. Click ADD NEW to create one.`}
+                  {list.search ? 'No records match your search.' : `No ${label.toLowerCase()}s yet. Click Add New to create one.`}
                   </EmptyState>
                 </td>
               </tr>

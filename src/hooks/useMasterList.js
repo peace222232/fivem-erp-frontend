@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { apiError } from '@/lib/utils';
 
-export const PAGE_SIZE = 15;
+export const PAGE_SIZE = 20;
 
 /** Server-side search + pagination for a master list. pageSize sets the starting rows per page. */
 export function useMasterList(api, { pageSize = PAGE_SIZE } = {}) {

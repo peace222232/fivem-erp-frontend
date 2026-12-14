@@ -18,7 +18,7 @@ const BORDER = {
 };
 
 /** Number card from the reference: title, big number, coloured icon square and a soft glow in the corner. */
-export default function StatsCard({ title, value, description, icon: Icon, colorClass = 'primary', to }) {
+export default function StatsCard({ title, value, description, icon: Icon, colorClass = 'primary', to, valueClassName }) {
   const body = (
     <div
       className={cn(
@@ -30,7 +30,7 @@ export default function StatsCard({ title, value, description, icon: Icon, color
       <div className="relative flex items-center justify-between gap-3">
         <div className="min-w-0 space-y-1">
           <div className="text-sm font-medium tracking-wide text-muted-foreground">{title}</div>
-          <div className="font-mono text-3xl font-light tabular-nums text-foreground">{value ?? '—'}</div>
+          <div className={cn('font-mono text-3xl font-light tabular-nums text-foreground', valueClassName)}>{value || value === 0 ? value : '—'}</div>
         </div>
         <div
           className={cn(

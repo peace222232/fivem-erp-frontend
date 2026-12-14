@@ -1,66 +1,81 @@
-import { ChevronLeft, ChevronRight, Loader2, Plus, Search } from 'lucide-react';
+import { Database, Loader2, Plus, Search, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Card } from '@/components/ui/card';
-import { PAGE_SIZE } from '@/hooks/useMasterList';
+import ListPagination from '@/components/list/ListPagination';
+import { ICON_COLORS } from '@/components/dashboard/colors';
+import { cn } from '@/lib/utils';
 
 /**
- * Header bar (title, search, optional extra actions, ADD NEW) + table area + pagination,
- * shared by every master. Leave onAdd out to hide ADD NEW (e.g. masters only Admin can change).
+ * Shared frame for every master, in the reference CRM's list style (same as the booking list):
+ * search box on the left with the buttons on the right, the table in a rounded card with a
+ * titled header, and "Showing / Rows per page / page numbers" along the bottom.
+ * Leave onAdd out to hide Add New (e.g. masters only Admin can change).
  */
-export default function MasterShell({ title, list, onAdd, searchPlaceholder, actions, children }) {
-  const { search, setSearch, page, setPage, total, pages, loading, error } = list;
-  const from = total === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
-  const to = Math.min(page * PAGE_SIZE, total);
+export default function MasterShell({ title, icon: Icon = Database, list, onAdd, searchPlaceholder, actions, children }) {
+  const { search, setSearch, page, setPage, total, pages, loading, error, limit, setLimit } = list;
 
   return (
-    <Card className="overflow-hidden">
-      <div className="flex flex-col gap-3 border-b bg-sand-50 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-2">
-          <h2 className="font-display text-lg text-brand-900">{title}</h2>
-          {loading && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
+    <div className="animate-fade-in space-y-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="relative max-w-md flex-1">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder={searchPlaceholder || 'Search…'}
+            className="h-10 bg-background/50 pl-9 pr-9 transition-all focus:bg-background"
+            aria-label="Search"
+          />
+          {search && (
+            <button
+              type="button"
+              onClick={() => setSearch('')}
+              className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+              aria-label="Clear search"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="relative w-full sm:w-72">
-            <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-            <Input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder={searchPlaceholder || 'Search…'}
-              className="pl-8"
-              aria-label="Search"
-            />
-          </div>
+        <div className="flex flex-wrap items-center gap-2 [&_button]:h-10 [&_select]:h-10">
           {actions}
           {onAdd && (
-            <Button onClick={onAdd}>
+            <Button onClick={onAdd} className="px-4 font-semibold shadow-sm transition-all hover:shadow-md">
               <Plus className="h-4 w-4" />
-              ADD NEW
+              Add New
             </Button>
           )}
         </div>
       </div>
 
-      {error && <div className="border-b bg-red-50 px-4 py-2 text-sm text-red-700">{error}</div>}
-
-      {children}
-
-      <div className="flex flex-col items-center justify-between gap-2 border-t px-4 py-3 text-sm sm:flex-row">
-        <span className="text-muted-foreground">
-          {total === 0 ? 'No records' : `Showing ${from}–${to} of ${total}`}
-        </span>
-        <div className="flex items-center gap-1">
-          <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>
-            <ChevronLeft className="h-4 w-4" /> Prev
-          </Button>
-          <span className="px-2 text-muted-foreground">
-            Page {page} of {pages}
-          </span>
-          <Button variant="outline" size="sm" disabled={page >= pages} onClick={() => setPage(page + 1)}>
-            Next <ChevronRight className="h-4 w-4" />
-          </Button>
+      <div className="relative flex flex-col overflow-hidden rounded-2xl border border-border/60 bg-card shadow-sm">
+        <div className="flex items-center gap-3 border-b border-border/60 px-5 py-4">
+          <div className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border', ICON_COLORS.primary)}>
+            <Icon className="h-4 w-4" />
+          </div>
+          <h2 className="text-base font-semibold text-foreground">{title}</h2>
+          <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">{total}</span>
+          {loading && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" aria-label="Loading" />}
         </div>
+
+        {error && (
+          <div className="border-b border-destructive/20 bg-destructive/10 px-5 py-2 text-sm text-destructive" role="alert">
+            {error}
+          </div>
+        )}
+
+        {children}
+
+        <ListPagination
+          page={page}
+          pages={pages}
+          total={total}
+          pageSize={limit}
+          onPage={setPage}
+          onPageSize={setLimit}
+          loading={loading}
+        />
       </div>
-    </Card>
+    </div>
   );
 }
