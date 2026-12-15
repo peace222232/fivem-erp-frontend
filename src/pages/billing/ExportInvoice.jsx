@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  AlertTriangle, BadgeCheck, FilePlus2, FileText, Loader2, Pencil, Printer, ReceiptText, RefreshCw, Search, Trash2,
+  AlertTriangle, BadgeCheck, FilePlus2, FileText, IndianRupee, Loader2, Lock, Pencil, Printer, ReceiptText, RefreshCw, Search, Trash2,
 } from 'lucide-react';
 import { Table, THead, TBody, TR, TH, TD } from '@/components/ui/table';
 import { Dialog, ConfirmDialog } from '@/components/ui/dialog';
@@ -18,6 +18,7 @@ import { downloadInvoicePdf } from '@/lib/invoicePdf';
 import PageHeader from '@/components/dashboard/PageHeader';
 import SectionCard from '@/components/dashboard/SectionCard';
 import FormField from '@/components/master/FormField';
+import PaymentDialog from './PaymentDialog';
 
 const th = 'px-2.5';
 const td = 'px-2.5 py-1.5 text-[13px]';
@@ -213,6 +214,7 @@ function InvoicePanel({ id, onChanged, onDeleted }) {
   const [busy, setBusy] = useState('');
   const [remarks, setRemarks] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [payOpen, setPayOpen] = useState(false);
 
   const load = useCallback(async () => {
     setError('');
@@ -282,6 +284,7 @@ function InvoicePanel({ id, onChanged, onDeleted }) {
   }
 
   const inv = view.invoice;
+  const paidLock = inv.payments.length > 0;
   const igst = inv.gstType === 'IGST';
   const shown = onlyCharged ? rows.filter((r) => r.line) : rows;
 
@@ -304,6 +307,11 @@ function InvoicePanel({ id, onChanged, onDeleted }) {
               {busy === 'approve' ? <Loader2 className="h-4 w-4 animate-spin" /> : <BadgeCheck className="h-4 w-4" />} Approve
             </Button>
           )}
+          {canAccounts && inv.checked && (
+            <Button variant="outline" disabled={Boolean(busy)} onClick={() => setPayOpen(true)} title="Credit status and payments">
+              <IndianRupee className="h-4 w-4" /> Payment
+            </Button>
+          )}
           <Button
             variant="outline"
             disabled={!inv.checked || Boolean(busy)}
@@ -314,8 +322,8 @@ function InvoicePanel({ id, onChanged, onDeleted }) {
           </Button>
           <Button
             variant="outline"
-            disabled={Boolean(busy)}
-            title="Copy the party, route and containers from the BL again"
+            disabled={Boolean(busy) || paidLock}
+            title={paidLock ? 'Locked: this invoice has payments' : 'Copy the party, route and containers from the BL again'}
             onClick={() => act('refresh', async () => {
               const data = await http.post(`/export-invoices/${inv._id}/refresh`).then((r) => r.data);
               changed(data, data.message);
@@ -332,7 +340,7 @@ function InvoicePanel({ id, onChanged, onDeleted }) {
       }
       contentClassName="space-y-4"
     >
-      <div className="grid grid-cols-2 gap-3 rounded-xl border border-primary/25 bg-primary/5 p-3 text-sm sm:grid-cols-3 xl:grid-cols-6">
+      <div className="grid grid-cols-2 gap-3 rounded-xl border border-primary/25 bg-primary/5 p-3 text-sm sm:grid-cols-4 xl:grid-cols-7">
         <Info label="Checker">
           <span className="flex items-center gap-2">
             <CheckerBadge inv={inv} /> {inv.checked ? inv.checkedBy?.name || '' : 'Not approved'}
@@ -344,7 +352,14 @@ function InvoicePanel({ id, onChanged, onDeleted }) {
         <Info label="Actual Total">
           <span className="font-semibold">{fmtMoney(inv.actualTotal)}</span>
         </Info>
-        <Info label="Balance">{fmtMoney(inv.balanceAmount)}</Info>
+        <Info label="Balance">{inv.paymentAmount + inv.tdsAmount > 0 && inv.balanceAmount <= 0 ? 'Fully paid' : fmtMoney(inv.balanceAmount)}</Info>
+        <Info label="Credit">
+          {inv.credit === 'CREDIT' ? (
+            <span className="flex items-center gap-2"><Badge variant="info">CREDIT</Badge> due {fmtDate(inv.creditDate)}</span>
+          ) : (
+            'NO CREDIT'
+          )}
+        </Info>
       </div>
 
       {view.warnings.map((w) => (
@@ -352,6 +367,11 @@ function InvoicePanel({ id, onChanged, onDeleted }) {
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /> {w}
         </p>
       ))}
+      {paidLock && (
+        <p className="flex items-start gap-2 rounded-md border bg-muted/50 px-3 py-2 text-sm text-muted-foreground">
+          <Lock className="mt-0.5 h-4 w-4 shrink-0" /> This invoice has payments, so its charges are locked. Admin can delete the payments to change them.
+        </p>
+      )}
       {!inv.checked && (
         <p className="text-xs text-muted-foreground">Nobody can print or download this invoice until Accounts or Admin approves it (Checker Y).</p>
       )}
@@ -416,7 +436,7 @@ function InvoicePanel({ id, onChanged, onDeleted }) {
                 return (
                   <TR key={r.key} className={cn(!l && 'text-muted-foreground', r.stale && 'bg-amber-500/10')}>
                     <TD className={td}>
-                      <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setEditRow(r)} title="Edit" aria-label={`Edit ${r.charge.description}`}>
+                      <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setEditRow(r)} disabled={paidLock} title={paidLock ? 'Locked: this invoice has payments' : 'Edit'} aria-label={`Edit ${r.charge.description}`}>
                         <Pencil className="h-3.5 w-3.5 text-link" />
                       </Button>
                     </TD>
@@ -507,6 +527,8 @@ function InvoicePanel({ id, onChanged, onDeleted }) {
           changed(data);
         }}
       />
+
+      <PaymentDialog inv={inv} open={payOpen} onClose={() => setPayOpen(false)} onChanged={(data) => changed(data)} />
 
       <ConfirmDialog
         open={confirmDelete}

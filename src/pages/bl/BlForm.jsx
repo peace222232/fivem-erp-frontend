@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
-  Boxes, Calculator, FileText, Hand, Info, Loader2, Lock, Package, Printer, Route, Sailboat, Save, Split, Users,
+  Boxes, Calculator, FileText, Hand, Info, Loader2, Lock, Package, Printer, ReceiptText, Route, Sailboat, Save, Split, Users,
 } from 'lucide-react';
 import PageHeader from '@/components/dashboard/PageHeader';
 import SectionCard from '@/components/dashboard/SectionCard';
@@ -310,6 +310,10 @@ export default function BlForm() {
             </Button>
           </div>
         )}
+        {/* Bill Process: RFS / SOB only once the invoice is approved and paid, or marked CREDIT. */}
+        {form && bl.payment && (bl.blType === 'DRAFT' || form.blType !== bl.blType) && (
+          <PaymentNote payment={bl.payment} blocking={form.blType !== 'DRAFT' && form.blType !== bl.blType} />
+        )}
         {form && form.blType === 'SOB' && bl.blType !== 'SOB' && (
           <p className="flex items-start gap-2 rounded-xl border border-warning/30 bg-warning/10 px-3 py-2 text-sm text-warning">
             <Info className="mt-0.5 h-4 w-4 shrink-0" /> Once you save it as SOB, only Admin can change this BL.
@@ -524,5 +528,34 @@ export default function BlForm() {
         confirmLabel="Leave"
       />
     </div>
+  );
+}
+
+/** Whether the BL's invoice lets it become RFS / SOB; red when the chosen BL Type will be refused on save. */
+function PaymentNote({ payment, blocking }) {
+  if (payment.ok) {
+    const credit = payment.invoices.some((i) => i.credit === 'CREDIT' && !i.paid);
+    return (
+      <p className="flex items-start gap-2 rounded-xl border border-success/30 bg-success/10 px-3 py-2 text-sm text-success" role="status">
+        <ReceiptText className="mt-0.5 h-4 w-4 shrink-0" />
+        Invoice {payment.invoices.map((i) => i.invAct).join(', ')} {credit ? 'is on CREDIT' : 'is paid'}: this BL can be made RFS or SOB.
+      </p>
+    );
+  }
+  return (
+    <p
+      className={cn(
+        'flex flex-wrap items-start gap-x-2 gap-y-1 rounded-xl border px-3 py-2 text-sm',
+        blocking ? 'border-destructive/30 bg-destructive/10 text-destructive' : 'border-warning/30 bg-warning/10 text-warning'
+      )}
+      role={blocking ? 'alert' : 'status'}
+    >
+      <ReceiptText className="mt-0.5 h-4 w-4 shrink-0" />
+      <span className="flex-1">
+        {blocking ? 'This BL can only be saved as DRAFT. ' : 'Stays DRAFT until paid. '}
+        {payment.message}
+      </span>
+      <Link to="/bill-process/export-invoice" className="font-medium underline">Export Invoice</Link>
+    </p>
   );
 }
