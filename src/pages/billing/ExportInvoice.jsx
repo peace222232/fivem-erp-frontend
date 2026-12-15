@@ -307,9 +307,12 @@ function InvoicePanel({ id, onChanged, onDeleted }) {
               {busy === 'approve' ? <Loader2 className="h-4 w-4 animate-spin" /> : <BadgeCheck className="h-4 w-4" />} Approve
             </Button>
           )}
-          {canAccounts && inv.checked && (
+          {inv.checked && (
             <Button variant="outline" disabled={Boolean(busy)} onClick={() => setPayOpen(true)} title="Credit status and payments">
               <IndianRupee className="h-4 w-4" /> Payment
+              {inv.payments.some((p) => p.status === 'PENDING') && (
+                <Badge variant="warning" className="ml-1">{inv.payments.filter((p) => p.status === 'PENDING').length} to check</Badge>
+              )}
             </Button>
           )}
           <Button
