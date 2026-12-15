@@ -22,14 +22,14 @@ import { CONTAINER_STATUSES, fmtDate, toInputDate } from '@/lib/booking';
 import {
   BL_BASE, BL_STATUSES, BL_TYPES, BlTypeBadge, HOLD_STATUSES, HoldBadge, LOCK_TEXT, SPLIT_BASE, containerTotals, fmtKgs, isLocked,
 } from '@/lib/bl';
-import { downloadBlPdf } from '@/lib/blPdf';
+import { doTermLines, downloadBlPdf } from '@/lib/blPdf';
 import BlTabs from './BlTabs';
 
 const TEXT_FIELDS = [
   'actBlNo', 'shipper', 'shipperAddress', 'consignee', 'consigneeAddress', 'consigneeEmail', 'notify', 'notifyEmail',
   'placeOfAcceptance', 'portOfLoading', 'placeOfDischarge', 'portOfDelivery', 'modeOfTransport', 'route',
   'marksNos', 'descriptionOfGoods', 'packages', 'measurement', 'netWeight', 'grossWeight',
-  'freightPayableAt', 'freeDaysAtPod', 'freightAmount', 'placeOfIssue', 'holdNote', 'blType', 'blStatus', 'holdStatus',
+  'freightPayableAt', 'freightAmount', 'placeOfIssue', 'holdNote', 'blType', 'blStatus', 'holdStatus',
 ];
 const NUMS = ['pieces', 'tareWeight', 'netWeight', 'grossWeight'];
 const str = (v) => (v === null || v === undefined ? '' : String(v));
@@ -39,6 +39,7 @@ function toForm(bl) {
   f.blDate = toInputDate(bl.blDate);
   f.dateOfIssue = toInputDate(bl.dateOfIssue);
   f.noOfOriginals = str(bl.noOfOriginals ?? 3);
+  f.refreshDoTerms = false; // Admin: take the DO's freight term and free days again on an SOB BL
   f.containers = (bl.containers || []).map((c) => ({
     ...c,
     agentSeal: str(c.agentSeal),
@@ -122,6 +123,11 @@ export default function BlForm() {
   }, [chosen]);
 
   const dirty = Boolean(form) && JSON.stringify(form) !== saved;
+  // Freight term and free days from the DO; an SOB BL keeps the ones it had when it became SOB.
+  const terms = form?.refreshDoTerms ? bl?.doTerms?.fromDo : bl?.doTerms;
+  const lockedTerms = Boolean(bl?.doTerms?.lockedAt) && !form?.refreshDoTerms && form?.blType === 'SOB';
+  const doChanged =
+    lockedTerms && doTermLines(bl.doTerms).join() !== doTermLines(bl.doTerms.fromDo).join();
   const locked = isLocked(bl, user);
 
   // Ask before closing the tab with unsaved work.
@@ -355,7 +361,9 @@ export default function BlForm() {
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   {field('freightAmount', 'Freight Amount', { max: 100 })}
                   {field('freightPayableAt', 'Freight Payable At', { max: 100 })}
-                  {field('freeDaysAtPod', 'Free Days at FPOD', { max: 60 })}
+                  <ReadOnly label="Free Days at FPOD">
+                    {terms && <>{Number(terms.freeDays) || 0} DAYS <span className="ml-1.5 text-xs text-muted-foreground">from DO Import Line Detn.</span></>}
+                  </ReadOnly>
                   {field('noOfOriginals', "No. of BL's (originals)", { type: 'number', max: 1 })}
                   {field('placeOfIssue', 'Place of Issue', { max: 100 })}
                   {field('dateOfIssue', 'Date of Issue', { type: 'date' })}
@@ -378,7 +386,30 @@ export default function BlForm() {
           >
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
               {field('marksNos', "Marks & No's", { area: true, max: 2000, rows: 6, wrap: 'md:col-span-1 xl:col-span-1' })}
-              {field('descriptionOfGoods', 'Description of Goods', { area: true, max: 4000, rows: 6, wrap: 'md:col-span-1 xl:col-span-3' })}
+              <div className="space-y-2 md:col-span-1 xl:col-span-3">
+                {field('descriptionOfGoods', 'Description of Goods', { area: true, max: 4000, rows: 6 })}
+                {/* Printed in bold right after the description. */}
+                <div className="rounded-md border border-dashed border-border bg-muted/40 px-3 py-2">
+                  {doTermLines(terms).map((t) => (
+                    <div key={t} className="font-mono text-sm font-semibold text-foreground">{t}</div>
+                  ))}
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {form.refreshDoTerms
+                      ? 'Taken from the DO again: saved when you press Save.'
+                      : lockedTerms
+                        ? `Locked when the BL became SOB on ${fmtDate(bl.doTerms.lockedAt)}. Only Admin can update them.`
+                        : `From DO ${booking?.doNo || booking?.bookingNo || ''}: Paymode and Import Line Detn. To change them, edit the DO.`}
+                  </p>
+                  {doChanged && user?.role === 'Admin' && (
+                    <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+                      <span className="text-warning">The DO now says {doTermLines(bl.doTerms.fromDo).join(' · ')}.</span>
+                      <Button size="sm" variant="outline" onClick={() => setForm((f) => ({ ...f, refreshDoTerms: true }))}>
+                        Use DO values
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              </div>
               {field('packages', 'Packages', { max: 100, placeholder: 'e.g. 1200 BAGS' })}
               {field('measurement', 'Measurement', { max: 100, placeholder: 'e.g. 56.000 CBM' })}
               {field('netWeight', 'Net Weight', { max: 60, placeholder: 'e.g. 24,000.000 KGS' })}

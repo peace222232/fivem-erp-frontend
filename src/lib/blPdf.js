@@ -10,6 +10,10 @@ import logoUrl from '@/assets/cro-logo.png';
  * FIXED TEXT – edit only this block to change the words printed on every BL.
  * Company name, address and logo come from the CRO letterhead (src/lib/croPdf.js, src/assets/cro-logo.png).
  * ===================================================================================== */
+/** The two lines printed after the description, from the DO: e.g. FREIGHT PREPAID / 14 DAYS FREE TIME AT DESTINATION. */
+export const doTermLines = (t) =>
+  t ? [`FREIGHT ${String(t.paymode || 'Prepaid').toUpperCase()}`, `${Number(t.freeDays) || 0} DAYS FREE TIME AT DESTINATION`] : [];
+
 export const BL_TEXT = {
   title: 'BILL OF LADING',
   seawayTitle: 'SEAWAY BILL',
@@ -212,7 +216,10 @@ function drawBl(doc, bl, logo) {
   const fits = (size) => Math.max(Math.floor((stripTop - bodyY - 4) / (size * 1.18)), 1);
   block(doc, bl.marksNos, xs[0] + 4, bodyY, COLS[0][1] - 8, 7.5, fits(7.5));
   block(doc, up(bl.packages), xs[1] + 4, bodyY, COLS[1][1] - 8, 8, fits(8), 'bold');
-  block(doc, bl.descriptionOfGoods, xs[2] + 4, bodyY, COLS[2][1] - 8, 7.8, fits(7.8));
+  // Description, then the DO's freight term and free days (room is kept for them so they are never cut).
+  const terms = doTermLines(bl.doTerms);
+  const used = block(doc, bl.descriptionOfGoods, xs[2] + 4, bodyY, COLS[2][1] - 8, 7.8, Math.max(fits(7.8) - terms.length - 1, 1));
+  block(doc, terms.join('\n'), xs[2] + 4, bodyY + (used ? used + 1 : 0) * 7.8 * 1.18, COLS[2][1] - 8, 7.8, terms.length, 'bold');
   block(doc, [up(bl.grossWeight), bl.netWeight && `NET: ${up(bl.netWeight)}`].filter(Boolean).join('\n'), xs[3] + 4, bodyY, COLS[3][1] - 8, 7.8, 6, 'bold');
   block(doc, up(bl.measurement), xs[4] + 4, bodyY, COLS[4][1] - 8, 7.8, 6, 'bold');
 
@@ -260,7 +267,7 @@ function drawBl(doc, bl, logo) {
   const fy = CARGO_BOTTOM + 22;
   cell(doc, L, fy, C4, 36, 'FREIGHT AMOUNT', up(bl.freightAmount), { lines: 2 });
   cell(doc, L + C4, fy, C4, 36, 'FREIGHT PAYABLE AT', up(bl.freightPayableAt), { lines: 2 });
-  cell(doc, L + 2 * C4, fy, C4, 36, 'FREE DAYS AT FPOD', up(bl.freeDaysAtPod), { lines: 2 });
+  cell(doc, L + 2 * C4, fy, C4, 36, 'FREE DAYS AT FPOD', bl.doTerms ? `${Number(bl.doTerms.freeDays) || 0} DAYS` : '', { lines: 2 });
   cell(doc, L + 3 * C4, fy, C4, 36, "NO. OF ORIGINAL B/L'S", bl.noOfOriginals != null ? `${bl.noOfOriginals} (${['ZERO', 'ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT', 'NINE'][bl.noOfOriginals] || ''})` : '', { lines: 1, style: 'bold' });
 
   // Issue and signature
