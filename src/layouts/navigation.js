@@ -1,5 +1,5 @@
 import {
-  LayoutDashboard, Database, Users, UserCheck, Ship, BadgeIndianRupee, MapPin, Handshake, CalendarCheck, Container, FileText, Anchor, Warehouse, Boxes, PackageOpen, FileSpreadsheet, Receipt, IdCard, Split, ScrollText, ArrowDownToLine, Sailboat, Coins, ArrowLeftRight,
+  LayoutDashboard, Database, Users, UserCheck, Ship, BadgeIndianRupee, MapPin, Handshake, CalendarCheck, Container, FileText, Anchor, Warehouse, Boxes, PackageOpen, FileSpreadsheet, Receipt, IdCard, Split, ScrollText, ArrowDownToLine, Sailboat, Coins, ArrowLeftRight, ReceiptText,
 } from 'lucide-react';
 
 export const NAV = [
@@ -43,7 +43,12 @@ export const NAV = [
     ],
   },
   { label: 'Quotations', to: '/quotations', icon: FileSpreadsheet },
-  { label: 'Invoices', to: '/invoices', icon: Receipt },
+  {
+    label: 'Bill Process',
+    base: '/bill-process',
+    icon: Receipt,
+    children: [{ label: 'Export Invoice', to: '/bill-process/export-invoice', icon: ReceiptText }],
+  },
   // roles: only these roles see the item.
   { label: 'Employees', to: '/employees', icon: IdCard, roles: ['Admin'] },
 ];

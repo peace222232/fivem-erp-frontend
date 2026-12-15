@@ -25,6 +25,7 @@ import VesselSailing from './pages/export/VesselSailing';
 import SplitMergeBl from './pages/bl/SplitMergeBl';
 import BlSearch from './pages/bl/BlSearch';
 import BlForm from './pages/bl/BlForm';
+import ExportInvoice from './pages/billing/ExportInvoice';
 
 // A fresh form each time the page is opened (ADD NEW BOOKING while already on a new booking resets it).
 function BookingFormPage() {
@@ -65,7 +66,8 @@ export default function App() {
           <Route path="/bill-of-lading/bl" element={<BlSearch />} />
           <Route path="/bill-of-lading/bl/:id" element={<BlForm />} />
           <Route path="/quotations" element={<ComingSoon title="Quotations" />} />
-          <Route path="/invoices" element={<ComingSoon title="Invoices" />} />
+          <Route path="/bill-process/export-invoice" element={<ExportInvoice />} />
+          <Route path="/invoices" element={<Navigate to="/bill-process/export-invoice" replace />} />
           <Route path="/employees" element={<Employees />} />
         </Route>
       </Route>
