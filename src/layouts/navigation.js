@@ -1,5 +1,5 @@
 import {
-  LayoutDashboard, Database, Users, UserCheck, Ship, BadgeIndianRupee, MapPin, Handshake, CalendarCheck, Container, FileText, Anchor, Warehouse, Boxes, PackageOpen, FileSpreadsheet, Receipt, IdCard, Split, ScrollText, ArrowDownToLine, Sailboat, Coins, ArrowLeftRight, ReceiptText,
+  LayoutDashboard, Database, Users, UserCheck, Ship, BadgeIndianRupee, MapPin, Handshake, CalendarCheck, Container, FileText, Anchor, Warehouse, Boxes, PackageOpen, FileSpreadsheet, Receipt, IdCard, Split, ScrollText, ArrowDownToLine, Sailboat, Coins, ArrowLeftRight, ReceiptText, DatabaseBackup,
 } from 'lucide-react';
 
 export const NAV = [
@@ -51,6 +51,7 @@ export const NAV = [
   },
   // roles: only these roles see the item.
   { label: 'Employees', to: '/employees', icon: IdCard, roles: ['Admin'] },
+  { label: 'Backups', to: '/backups', icon: DatabaseBackup, roles: ['Admin'] },
 ];
 
 const flat = NAV.flatMap((n) => (n.children ? n.children : [n]));

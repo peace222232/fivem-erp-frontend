@@ -16,6 +16,7 @@ import ContainerMaster from './pages/masters/ContainerMaster';
 import IncomeMaster from './pages/masters/IncomeMaster';
 import ExchangeRateMaster from './pages/masters/ExchangeRateMaster';
 import Employees from './pages/employees/Employees';
+import Backups from './pages/backups/Backups';
 import BookingSearch from './pages/export/BookingSearch';
 import BookingForm from './pages/export/BookingForm';
 import ContainerDepotOut from './pages/export/ContainerDepotOut';
@@ -69,6 +70,7 @@ export default function App() {
           <Route path="/bill-process/export-invoice" element={<ExportInvoice />} />
           <Route path="/invoices" element={<Navigate to="/bill-process/export-invoice" replace />} />
           <Route path="/employees" element={<Employees />} />
+          <Route path="/backups" element={<Backups />} />
         </Route>
       </Route>
       <Route path="*" element={<Navigate to="/dashboard" replace />} />

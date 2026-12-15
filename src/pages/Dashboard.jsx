@@ -13,6 +13,7 @@ import ContainerBlocks from '@/components/ContainerBlocks';
 import PageHeader from '@/components/dashboard/PageHeader';
 import StatsCard from '@/components/dashboard/StatsCard';
 import SectionCard from '@/components/dashboard/SectionCard';
+import BackupNotice from '@/components/dashboard/BackupNotice';
 import { useAuth } from '@/context/AuthContext';
 import http from '@/api/http';
 import { apiError, cn } from '@/lib/utils';
@@ -160,6 +161,7 @@ export default function Dashboard() {
   return (
     <div className="mx-auto max-w-[1600px] animate-fade-in space-y-8">
       {error && <div className="rounded-xl border border-error/30 bg-error/10 px-4 py-2 text-sm text-error">{error}</div>}
+      <BackupNotice />
 
       <PageHeader
         title={`${greeting()},`}
