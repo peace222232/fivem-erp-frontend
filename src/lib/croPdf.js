@@ -422,5 +422,7 @@ export async function downloadCro(bookingIds) {
   const numbers = [...new Set(bookings.map((b) => b.bookingNo))];
   const filename = numbers.length === 1 ? `${numbers[0]} CRO.pdf` : `CRO ${fmtDate(todayISO())}.pdf`;
   doc.save(filename);
+  // Booking 360's "DO (CRO) issued" step: the server keeps the first download and who did it.
+  await http.post('/bookings/cro-issued', { ids: bookingIds }).catch(() => {});
   return fields.length;
 }

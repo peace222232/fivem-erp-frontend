@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   Anchor, ArrowLeft, BadgeIndianRupee, Boxes, CalendarCheck, CalendarClock, FilePlus2, FileText, History, Info, Loader2, MapPin,
-  PackageOpen, Pencil, ScrollText, Ship, UserRound, ArrowDownToLine, Sailboat,
+  PackageOpen, Pencil, ScrollText, Ship, UserRound, ArrowDownToLine, Sailboat, Check, X, Clock,
 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import PageHeader from '@/components/dashboard/PageHeader';
@@ -23,6 +23,8 @@ import { BL_BASE, BlTypeBadge, HoldBadge, SPLIT_BASE } from '@/lib/bl';
 
 const DEPOT_OUT = '/export/container-depot-out';
 const PORT_IN = '/export/container-port-in';
+const SAILING = '/export/vessel-sailing';
+const INVOICE = '/bill-process/export-invoice';
 
 const Fact = ({ label, children, className }) => (
   <div className={className}>
@@ -65,6 +67,95 @@ function RouteStrip({ booking }) {
   );
 }
 
+/** Where clicking a step takes you. */
+function stepLink(key, b) {
+  const blLink = (pick) => {
+    const bl = b.bls?.find(pick) || b.bls?.[0];
+    return bl ? `${BL_BASE}/${bl._id}` : SPLIT_BASE;
+  };
+  return {
+    booked: `${BOOKING_BASE}/${b._id}`,
+    out: `${DEPOT_OUT}?booking=${b._id}`,
+    draft: blLink(() => false),
+    portIn: `${PORT_IN}?booking=${b._id}`,
+    sailed: SAILING,
+    approved: INVOICE,
+    paid: INVOICE,
+    final: blLink((x) => x.blType === 'DRAFT'),
+  }[key];
+}
+
+const STEP_LOOK = {
+  done: { dot: 'bg-emerald-600 text-white ring-emerald-100 dark:ring-emerald-900/40', icon: Check, text: 'text-emerald-700 dark:text-emerald-400', line: 'bg-emerald-500' },
+  pending: { dot: 'bg-red-600 text-white ring-red-100 dark:ring-red-900/40', icon: X, text: 'text-red-700 dark:text-red-400', line: 'bg-red-200 dark:bg-red-900/50' },
+  credit: { dot: 'bg-amber-500 text-white ring-amber-100 dark:ring-amber-900/40', icon: Clock, text: 'text-amber-700 dark:text-amber-400', line: 'bg-amber-300' },
+};
+
+/**
+ * Booking 360's step bar: Booked → DO (CRO) issued → Containers out → Draft BL Prepared → Container Port In →
+ * Vessel Sailed → Invoice approved → Invoice Paid → Final BL issued. Green ✔ done, red ✗ pending, amber = CREDIT.
+ * Clicking a step opens its screen (the CRO step downloads the CRO PDF).
+ */
+function StepBar({ booking: b, onCro }) {
+  const navigate = useNavigate();
+  const done = b.steps.filter((s) => s.state === 'done').length;
+  const next = b.steps.find((s) => s.state !== 'done');
+  return (
+    <Card className="p-4 sm:p-5">
+      <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="text-sm font-semibold text-brand-900">Shipment progress</h2>
+        <span className="text-xs text-muted-foreground">
+          {done} of {b.steps.length} done
+          {next ? <> · next: <span className="font-medium text-foreground">{next.label}</span></> : ' · complete'}
+        </span>
+      </div>
+      {b.status === 'Cancelled' && (
+        <p className="mb-4 rounded-md bg-red-50 px-3 py-2 text-sm font-medium text-red-700 dark:bg-red-950/40 dark:text-red-300" role="alert">
+          This booking is Cancelled.
+        </p>
+      )}
+      <ol className="flex overflow-x-auto pb-1">
+        {b.steps.map((s, i) => {
+          const look = STEP_LOOK[s.state] || STEP_LOOK.pending;
+          const Icon = look.icon;
+          const to = stepLink(s.key, b);
+          const go = s.key === 'cro' ? (s.state === 'done' ? null : onCro) : to ? () => navigate(to) : null;
+          const tip = s.key === 'cro' ? (s.state === 'done' ? undefined : 'Download the CRO PDF') : to ? `Open ${s.label}` : undefined;
+          const prev = i > 0 ? STEP_LOOK[b.steps[i - 1].state] || STEP_LOOK.pending : null;
+          return (
+            <li key={s.key} className="relative flex min-w-[5.75rem] flex-1 flex-col items-center text-center">
+              {prev && <span className={cn('absolute right-1/2 top-4 h-0.5 w-full -translate-y-1/2', prev.line)} aria-hidden="true" />}
+              <button
+                type="button"
+                onClick={go || undefined}
+                disabled={!go}
+                title={tip}
+                aria-label={`${s.label}: ${s.state === 'done' ? 'done' : s.state === 'credit' ? 'on credit' : 'pending'}${s.note ? `, ${s.note}` : ''}`}
+                className="group relative z-10 flex flex-col items-center rounded-md px-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default"
+              >
+                <span className={cn('flex h-8 w-8 items-center justify-center rounded-full ring-4 transition-transform', look.dot, go && 'group-hover:scale-110')}>
+                  <Icon className="h-4 w-4" strokeWidth={3} />
+                </span>
+                <span className={cn('mt-2 text-xs font-semibold leading-tight', look.text, go && 'group-hover:underline')}>{s.label}</span>
+              </button>
+              <span className="mt-1 px-1 text-[11px] leading-snug text-muted-foreground">
+                {s.state === 'done' ? (
+                  <>
+                    {s.date ? fmtDate(s.date) : s.note}
+                    {s.by && <span className="block truncate">{s.by}</span>}
+                  </>
+                ) : (
+                  s.note
+                )}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+    </Card>
+  );
+}
+
 export default function BookingOverview() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -85,12 +176,15 @@ export default function BookingOverview() {
       alive = false;
     };
   }, [id]);
+  // Reload quietly (after the CRO download, so its step turns green).
+  const reload = () => http.get(`/bookings/${id}/overview`).then((r) => setB(r.data)).catch(() => {});
 
   const toPdf = async () => {
     setMakingPdf(true);
     try {
       await downloadCro([id]);
       toast.success('CRO downloaded');
+      reload();
     } catch (err) {
       toast.error(apiError(err, 'Could not make the CRO PDF'));
     } finally {
@@ -190,6 +284,8 @@ export default function BookingOverview() {
         DO No <span className="font-mono">{b.doNo || '—'}</span> · Ref No <span className="font-mono">{b.refNo || '—'}</span>
         {b.portnetRefNo ? <> · Portnet <span className="font-mono">{b.portnetRefNo}</span></> : null}
       </p>
+
+      {b.steps && <StepBar booking={b} onCro={toPdf} />}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatsCard
