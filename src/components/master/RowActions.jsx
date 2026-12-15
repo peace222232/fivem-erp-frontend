@@ -1,7 +1,7 @@
 import { KeyRound, Pencil, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
-export default function RowActions({ onEdit, onDelete, onReset }) {
+export default function RowActions({ onEdit, onDelete, onReset, resetLabel = 'Reset portal password' }) {
   return (
     <div className="flex items-center gap-1">
       {onEdit && (
@@ -10,7 +10,7 @@ export default function RowActions({ onEdit, onDelete, onReset }) {
         </Button>
       )}
       {onReset && (
-        <Button variant="ghost" size="icon" onClick={onReset} title="Reset portal password" aria-label="Reset portal password">
+        <Button variant="ghost" size="icon" onClick={onReset} title={resetLabel} aria-label={resetLabel}>
           <KeyRound className="h-4 w-4 text-amber-600" />
         </Button>
       )}

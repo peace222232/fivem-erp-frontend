@@ -6,7 +6,7 @@ import { useToast } from '@/components/ui/toast';
 import FormField from './FormField';
 import { apiError } from '@/lib/utils';
 
-export default function ResetPasswordDialog({ open, onClose, onSaved, api, record, codeField }) {
+export default function ResetPasswordDialog({ open, onClose, onSaved, api, record, codeField, title = 'Reset portal password', description }) {
   const toast = useToast();
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
@@ -42,8 +42,8 @@ export default function ResetPasswordDialog({ open, onClose, onSaved, api, recor
     <Dialog
       open={open}
       onClose={busy ? undefined : onClose}
-      title="Reset portal password"
-      description={`User ID ${record.portalUserId || record[codeField]}`}
+      title={title}
+      description={description ?? `User ID ${record.portalUserId || record[codeField]}`}
       footer={
         <>
           <Button variant="outline" onClick={onClose} disabled={busy}>Cancel</Button>

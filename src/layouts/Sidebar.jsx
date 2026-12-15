@@ -167,7 +167,7 @@ export default function Sidebar({ open, collapsed, onClose, onExpand }) {
 
         {/* Menu */}
         <nav className={cn('relative flex-1 space-y-2 overflow-y-auto p-4', collapsed && 'lg:px-3')}>
-          {NAV.map((item) => {
+          {NAV.filter((n) => !n.roles || n.roles.includes(user?.role)).map((item) => {
             if (!item.children) {
               return (
                 <NavItem

@@ -31,7 +31,10 @@ export function AuthProvider({ children }) {
     setUser(null);
   }, []);
 
-  const value = { user, loading, login, logout, isAdmin: user?.role === 'Admin' };
+  const isAdmin = user?.role === 'Admin';
+  // canAccounts: Admin or Accounts (invoice approval, payments, exchange rates, Income Master).
+  const canAccounts = isAdmin || user?.role === 'Accounts';
+  const value = { user, loading, login, logout, isAdmin, canAccounts };
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
