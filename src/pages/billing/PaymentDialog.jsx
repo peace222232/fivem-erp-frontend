@@ -58,9 +58,11 @@ export default function PaymentDialog({ inv, open, onClose, onChanged }) {
   const [busy, setBusy] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
 
+  // Invoices made before payments existed have no payments list.
+  const payments = inv.payments || [];
   // What is still open: the invoice less every payment entered, approved or waiting.
-  const left = useMemo(() => round2(inv.actualTotal - inv.payments.reduce((s, p) => s + p.amount + p.tds, 0)), [inv]);
-  const waiting = inv.payments.filter((p) => p.status === 'PENDING');
+  const left = useMemo(() => round2(inv.actualTotal - payments.reduce((s, p) => s + p.amount + p.tds, 0)), [inv, payments]);
+  const waiting = payments.filter((p) => p.status === 'PENDING');
 
   useEffect(() => {
     if (!open) return;
@@ -89,7 +91,7 @@ export default function PaymentDialog({ inv, open, onClose, onChanged }) {
   const inInr = round2(((Number(pay.amount) || 0) + (Number(pay.tds) || 0)) * (usd ? Number(pay.fxRate) || 0 : 1));
   const creditChanged = credit.credit !== inv.credit || (credit.credit === 'CREDIT' && credit.creditDate !== (toInputDate(inv.creditDate) || ''));
   const branchName = options.branches.find((b) => b.code === inv.branch)?.name;
-  const chosen = inv.payments.filter((p) => ticked.has(p._id));
+  const chosen = payments.filter((p) => ticked.has(p._id));
   const canDelete = chosen.length > 0 && chosen.every((p) =>
     p.status !== 'PENDING' ? isAdmin : canAccounts || String(p.createdBy?._id || p.createdBy) === String(user?.id));
 
@@ -108,7 +110,7 @@ export default function PaymentDialog({ inv, open, onClose, onChanged }) {
     toast.success(data.message);
     setTicked(new Set());
     if (!keepForm) {
-      const nextLeft = round2(data.invoice.actualTotal - data.invoice.payments.reduce((s, p) => s + p.amount + p.tds, 0));
+      const nextLeft = round2(data.invoice.actualTotal - (data.invoice.payments || []).reduce((s, p) => s + p.amount + p.tds, 0));
       setPay(emptyPayment(nextLeft, data.invoice.exRate));
     }
     onChanged(data);
@@ -281,7 +283,7 @@ export default function PaymentDialog({ inv, open, onClose, onChanged }) {
         {/* Payments entered */}
         <div className="space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-sm font-semibold">Payments ({inv.payments.length})</h3>
+            <h3 className="text-sm font-semibold">Payments ({payments.length})</h3>
             {canAccounts && (
               <Button size="sm" onClick={approve} disabled={!chosen.length || chosen.some((p) => p.status !== 'PENDING') || Boolean(busy)}
                 title="Approve the ticked payments after checking their details">
@@ -312,7 +314,7 @@ export default function PaymentDialog({ inv, open, onClose, onChanged }) {
                 </tr>
               </THead>
               <TBody>
-                {inv.payments.map((p) => (
+                {payments.map((p) => (
                   <TR key={p._id} className={cn(ticked.has(p._id) && 'bg-primary/10 hover:bg-primary/10')}>
                     <TD className={td}>
                       <input type="checkbox" checked={ticked.has(p._id)} onChange={() => tick(p._id)} aria-label={`Tick payment ${p.vocNo}`}
@@ -349,7 +351,7 @@ export default function PaymentDialog({ inv, open, onClose, onChanged }) {
                     <TD className={td}>{p.createdBy?.name || ''}</TD>
                   </TR>
                 ))}
-                {!inv.payments.length && (
+                {!payments.length && (
                   <tr>
                     <td colSpan={16} className="py-6 text-center text-sm text-muted-foreground">No payment yet.</td>
                   </tr>

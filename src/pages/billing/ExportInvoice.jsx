@@ -284,7 +284,9 @@ function InvoicePanel({ id, onChanged, onDeleted }) {
   }
 
   const inv = view.invoice;
-  const paidLock = inv.payments.length > 0;
+  // Invoices made before payments existed have no payments list.
+  const payments = inv.payments || [];
+  const paidLock = payments.length > 0;
   const igst = inv.gstType === 'IGST';
   const shown = onlyCharged ? rows.filter((r) => r.line) : rows;
 
@@ -310,8 +312,8 @@ function InvoicePanel({ id, onChanged, onDeleted }) {
           {inv.checked && (
             <Button variant="outline" disabled={Boolean(busy)} onClick={() => setPayOpen(true)} title="Credit status and payments">
               <IndianRupee className="h-4 w-4" /> Payment
-              {inv.payments.some((p) => p.status === 'PENDING') && (
-                <Badge variant="warning" className="ml-1">{inv.payments.filter((p) => p.status === 'PENDING').length} to check</Badge>
+              {payments.some((p) => p.status === 'PENDING') && (
+                <Badge variant="warning" className="ml-1">{payments.filter((p) => p.status === 'PENDING').length} to check</Badge>
               )}
             </Button>
           )}
