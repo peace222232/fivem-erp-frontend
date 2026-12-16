@@ -4,7 +4,7 @@ import { Table, THead, TBody, TR, TH, TD } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { ConfirmDialog } from '@/components/ui/dialog';
 import { useToast } from '@/components/ui/toast';
-import { useAuth } from '@/context/AuthContext';
+import { useAuth, useBranch } from '@/context/AuthContext';
 import { resource } from '@/api/http';
 import { useMasterList } from '@/hooks/useMasterList';
 import { apiError } from '@/lib/utils';
@@ -16,12 +16,23 @@ import EmptyState from '@/components/ui/empty-state';
 
 const yn = (v) => <Badge variant={v ? 'success' : 'muted'}>{v ? 'Y' : 'N'}</Badge>;
 
+const UAE_SWAP = {
+  panNo: { key: 'trn', label: 'TRN', className: 'font-mono' },
+  pincode: { key: 'poBox', label: 'P.O. Box' },
+  state: { key: 'emirate', label: 'Emirate' },
+};
+const UAE_DROP = new Set(['serviceTaxNo', 'stateCode', 'gstNo']);
+const toUaeColumns = (cols) => cols.filter((c) => !UAE_DROP.has(c.key)).map((c) => UAE_SWAP[c.key] || c);
+
 /**
  * Generic list page for Client and Consignee masters.
  * `columns` follows the column order of the reference screens.
  */
 export default function PartyMaster({ config }) {
-  const { label, path, codeField, nameField, columns } = config;
+  const { label, path, codeField, nameField } = config;
+  // Dubai shows TRN, P.O. Box and emirate instead of PAN, GST, PIN and state.
+  const { isUae: uae } = useBranch();
+  const columns = uae ? toUaeColumns(config.columns) : config.columns;
   const api = useMemo(() => resource(path), [path]);
   const list = useMasterList(api);
   const { isAdmin } = useAuth();
@@ -76,7 +87,7 @@ export default function PartyMaster({ config }) {
         icon={config.isConsignee ? UserCheck : Users}
         list={list}
         onAdd={openNew}
-        searchPlaceholder={`Search code, name, city, GST…`}
+        searchPlaceholder={uae ? 'Search code, name, city, TRN…' : 'Search code, name, city, GST…'}
       >
         <Table>
           <THead>

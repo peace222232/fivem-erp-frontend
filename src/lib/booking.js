@@ -1,4 +1,5 @@
 // Shared lists, defaults and formatting for Export → Booking Shipment.
+import { todayIn } from './branch';
 
 export const BL_PREFIX_LINE = 'FIVEM SHIPPING';
 export const PAYMODES = ['Prepaid', 'Collect'];
@@ -27,8 +28,10 @@ export const LEGS = [
 
 export const STATUS_BADGE = { Pending: 'warning', Done: 'success', Cancelled: 'danger' };
 
-/** Today as YYYY-MM-DD in the user's own time zone. */
+/** Today as YYYY-MM-DD where the branch is (India / UAE time); the computer's own date before a branch is open. */
 export function todayISO() {
+  const inBranch = todayIn();
+  if (inBranch) return inBranch;
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }

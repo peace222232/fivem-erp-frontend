@@ -1,12 +1,53 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, LogOut, Menu } from 'lucide-react';
+import { ArrowLeftRight, ChevronLeft, ChevronRight, LogOut, MapPin, Menu } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/context/AuthContext';
 import { cn, initialsOf } from '@/lib/utils';
 import { titleForPath } from './navigation';
 import GlobalSearch from '@/components/GlobalSearch';
 import ThemeToggle from '@/components/ThemeToggle';
+
+/**
+ * Which branch this tab works in, always visible (so nobody enters a Dubai booking while in Mumbai), and
+ * Change Branch for people who may enter more than one (like TransVision's Change Location).
+ */
+function BranchSwitch() {
+  const { user, branch } = useAuth();
+  const navigate = useNavigate();
+  if (!branch) return null;
+  const canChange = (user?.branches?.length || 0) > 1;
+  const dubai = branch.code === 'DXB';
+  return (
+    <div className="flex items-center gap-1.5">
+      <span
+        className={cn(
+          'flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-bold uppercase tracking-wider ring-1',
+          dubai
+            ? 'bg-amber-100 text-amber-900 ring-amber-300 dark:bg-amber-500/15 dark:text-amber-200 dark:ring-amber-500/40'
+            : 'bg-sky-100 text-sky-900 ring-sky-300 dark:bg-sky-500/15 dark:text-sky-200 dark:ring-sky-500/40'
+        )}
+        title={`You are working in ${branch.name}`}
+      >
+        <MapPin className="h-3.5 w-3.5" />
+        {branch.name}
+      </span>
+      {canChange && (
+        <Button
+          variant="ghost"
+          size="sm"
+          className="h-8 px-2 text-xs"
+          onClick={() => navigate('/select-branch')}
+          title="Change Branch"
+          aria-label="Change Branch"
+        >
+          <ArrowLeftRight className="h-4 w-4 sm:mr-1" />
+          <span className="hidden md:inline">Change Branch</span>
+        </Button>
+      )}
+    </div>
+  );
+}
 
 /** Name, role and initials; opens a small menu with the account details and Log out (as in the reference). */
 function UserMenu() {
@@ -100,6 +141,7 @@ export default function Topbar({ onMenu, collapsed, onToggleCollapse }) {
         </div>
 
         <div className={cn('flex shrink-0 items-center gap-2 sm:gap-4')}>
+          <BranchSwitch />
           <GlobalSearch />
           <ThemeToggle />
           <UserMenu />

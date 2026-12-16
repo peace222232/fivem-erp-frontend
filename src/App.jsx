@@ -2,6 +2,7 @@ import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import ProtectedRoute from './components/ProtectedRoute';
 import MainLayout from './layouts/MainLayout';
 import Login from './pages/Login';
+import SelectBranch from './pages/SelectBranch';
 import Privacy from './pages/Privacy';
 import Dashboard from './pages/Dashboard';
 import ComingSoon from './pages/ComingSoon';
@@ -40,6 +41,9 @@ export default function App() {
     <Routes>
       <Route path="/login" element={<Login />} />
       <Route path="/privacy" element={<Privacy />} />
+      <Route element={<ProtectedRoute needBranch={false} />}>
+        <Route path="/select-branch" element={<SelectBranch />} />
+      </Route>
       <Route element={<ProtectedRoute />}>
         <Route element={<MainLayout />}>
           <Route path="/dashboard" element={<Dashboard />} />

@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/components/ui/toast';
-import { useAuth } from '@/context/AuthContext';
+import { useAuth, useBranch } from '@/context/AuthContext';
 import http from '@/api/http';
 import { apiError } from '@/lib/utils';
 import { fmtDate, todayISO } from '@/lib/booking';
@@ -26,6 +26,7 @@ const fmtRate = (n) => Number(n).toLocaleString('en-IN', { minimumFractionDigits
 const inverse = (n) => (n ? (1 / n).toFixed(6) : '');
 
 function EditRate({ record, onClose, onSaved }) {
+  const { cur: ccy } = useBranch(); // INR in Mumbai, AED in Dubai
   const toast = useToast();
   const [rate, setRate] = useState('');
   const [error, setError] = useState('');
@@ -71,7 +72,7 @@ function EditRate({ record, onClose, onSaved }) {
       }
     >
       <form id="rate-edit" onSubmit={submit} noValidate>
-        <FormField label="1 USD = ? INR" htmlFor="rate-edit-input" required error={error}>
+        <FormField label={`1 USD = ? ${ccy}`} htmlFor="rate-edit-input" required error={error}>
           <Input id="rate-edit-input" value={rate} onChange={(e) => setRate(e.target.value)} inputMode="decimal" maxLength={8} autoFocus />
         </FormField>
       </form>
@@ -81,6 +82,7 @@ function EditRate({ record, onClose, onSaved }) {
 
 export default function ExchangeRateMaster() {
   const { isAdmin, canAccounts } = useAuth();
+  const { cur: ccy } = useBranch();
   const toast = useToast();
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(20);
@@ -123,7 +125,7 @@ export default function ExchangeRateMaster() {
     setFormError('');
     try {
       await http.post('/exchange-rates', { date, usdInr: Number(rate) });
-      toast.success(`Rate for ${fmtDate(date)} saved: 1 USD = ${rate} INR`);
+      toast.success(`Rate for ${fmtDate(date)} saved: 1 USD = ${rate} ${ccy}`);
       setRate('');
       setDate(todayISO());
       if (page === 1) load();
@@ -155,7 +157,7 @@ export default function ExchangeRateMaster() {
     <div className="animate-fade-in space-y-4">
       <SectionCard
         title="Today's rate"
-        description="USD → INR. Invoices use the rate of their bill date, or the last rate before it."
+        description={`USD → ${ccy}. Invoices use the rate of their bill date, or the last rate before it.`}
         icon={ArrowLeftRight}
         action={
           cur ? (
@@ -170,10 +172,10 @@ export default function ExchangeRateMaster() {
             {cur ? (
               <>
                 <p className="text-3xl font-semibold tabular-nums">
-                  1 USD = {fmtRate(cur.usdInr)} <span className="text-lg font-normal text-muted-foreground">INR</span>
+                  1 USD = {fmtRate(cur.usdInr)} <span className="text-lg font-normal text-muted-foreground">{ccy}</span>
                 </p>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  1 INR = {inverse(cur.usdInr)} USD · rate of {fmtDate(cur.date)}
+                  1 {ccy} = {inverse(cur.usdInr)} USD · rate of {fmtDate(cur.date)}
                   {cur.updatedBy?.name && ` · by ${cur.updatedBy.name}`}
                 </p>
                 {!cur.isSameDay && (
@@ -194,7 +196,7 @@ export default function ExchangeRateMaster() {
               <FormField label="Date" htmlFor="rate-date" className="sm:w-40">
                 <Input id="rate-date" type="date" value={date} max={todayISO()} onChange={(e) => setDate(e.target.value)} />
               </FormField>
-              <FormField label="1 USD = ? INR" htmlFor="rate-new" required className="sm:w-40">
+              <FormField label={`1 USD = ? ${ccy}`} htmlFor="rate-new" required className="sm:w-40">
                 <Input id="rate-new" value={rate} onChange={(e) => setRate(e.target.value)} inputMode="decimal" maxLength={8} placeholder="e.g. 85.25" />
               </FormField>
               <Button type="submit" disabled={saving} className="sm:mt-5">
@@ -224,8 +226,8 @@ export default function ExchangeRateMaster() {
             <tr>
               {canAccounts && <TH className="w-24">Actions</TH>}
               <TH>Date</TH>
-              <TH className="text-right">1 USD = INR</TH>
-              <TH className="text-right">1 INR = USD</TH>
+              <TH className="text-right">1 USD = {ccy}</TH>
+              <TH className="text-right">1 {ccy} = USD</TH>
               <TH>Entered by</TH>
               <TH>Last changed by</TH>
             </tr>

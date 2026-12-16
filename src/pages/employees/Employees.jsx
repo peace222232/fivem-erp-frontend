@@ -8,7 +8,8 @@ import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/components/ui/toast';
 import { useAuth } from '@/context/AuthContext';
-import { resource } from '@/api/http';
+import { cn } from '@/lib/utils';
+import http, { resource } from '@/api/http';
 import { useMasterList } from '@/hooks/useMasterList';
 import { apiError } from '@/lib/utils';
 import { fmtDate } from '@/lib/booking';
@@ -25,10 +26,31 @@ export const ROLES = [
 const roleOf = (r) => ROLES.find((x) => x.value === r) || ROLES[0];
 export const RoleBadge = ({ role }) => <Badge variant={roleOf(role).badge}>{role}</Badge>;
 
-const EMPTY = { name: '', email: '', role: 'Staff', isActive: true, password: '', confirm: '' };
+const EMPTY = { name: '', email: '', role: 'Staff', isActive: true, password: '', confirm: '', branches: [] };
+
+/** Every branch, for the ticks ([{ code, name }]). */
+function useAllBranches() {
+  const [list, setList] = useState([]);
+  useEffect(() => {
+    http.get('/branches').then((r) => setList(r.data.branches)).catch(() => setList([]));
+  }, []);
+  return list;
+}
+
+/** Mumbai / Dubai labels for a login (Admin: every branch). */
+export function BranchBadges({ user, all }) {
+  const codes = user.role === 'Admin' ? all.map((b) => b.code) : user.branches || [];
+  return (
+    <span className="flex flex-wrap gap-1">
+      {codes.map((c) => (
+        <Badge key={c} variant={c === 'DXB' ? 'warning' : 'info'}>{all.find((b) => b.code === c)?.name || c}</Badge>
+      ))}
+    </span>
+  );
+}
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-function EmployeeForm({ open, onClose, onSaved, api, record, me }) {
+function EmployeeForm({ open, onClose, onSaved, api, record, me, allBranches, here }) {
   const toast = useToast();
   const [form, setForm] = useState(EMPTY);
   const [errors, setErrors] = useState({});
@@ -38,10 +60,14 @@ function EmployeeForm({ open, onClose, onSaved, api, record, me }) {
 
   useEffect(() => {
     if (!open) return;
-    setForm(record ? { ...EMPTY, name: record.name, email: record.email, role: record.role, isActive: record.isActive } : EMPTY);
+    setForm(
+      record
+        ? { ...EMPTY, name: record.name, email: record.email, role: record.role, isActive: record.isActive, branches: record.branches || [] }
+        : { ...EMPTY, branches: here ? [here] : [] }
+    );
     setErrors({});
     setServerError('');
-  }, [open, record]);
+  }, [open, record, here]);
 
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
@@ -50,6 +76,7 @@ function EmployeeForm({ open, onClose, onSaved, api, record, me }) {
     const errs = {};
     if (!form.name.trim()) errs.name = 'Name is required';
     if (!EMAIL_RE.test(form.email.trim())) errs.email = 'Enter a valid email; it is the login ID';
+    if (form.role !== 'Admin' && !form.branches.length) errs.branches = 'Tick at least one branch';
     if (!record) {
       if (form.password.length < 6) errs.password = 'At least 6 characters';
       else if (form.password !== form.confirm) errs.confirm = 'Passwords do not match';
@@ -60,7 +87,9 @@ function EmployeeForm({ open, onClose, onSaved, api, record, me }) {
     setBusy(true);
     setServerError('');
     try {
-      const body = { name: form.name, email: form.email, role: form.role };
+      // Admin enters every branch, so their ticks are all of them.
+      const branches = form.role === 'Admin' ? allBranches.map((b) => b.code) : form.branches;
+      const body = { name: form.name, email: form.email, role: form.role, branches };
       const saved = record
         ? await api.update(record._id, { ...body, isActive: form.isActive })
         : await api.create({ ...body, password: form.password });
@@ -107,6 +136,46 @@ function EmployeeForm({ open, onClose, onSaved, api, record, me }) {
             {ROLES.map((r) => <option key={r.value} value={r.value}>{r.value}</option>)}
           </Select>
         </FormField>
+        <FormField
+          label="Branches"
+          required
+          error={errors.branches}
+          hint={
+            form.role === 'Admin'
+              ? 'Admin can enter every branch.'
+              : 'The branches this person may log in to. They see only the ticked branches on the Select Branch screen.'
+          }
+        >
+          <div className="flex flex-wrap gap-2">
+            {allBranches.map((b) => {
+              const on = form.role === 'Admin' || form.branches.includes(b.code);
+              return (
+                <label
+                  key={b.code}
+                  className={cn(
+                    'flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm',
+                    on && 'border-primary bg-primary/10',
+                    form.role === 'Admin' && 'cursor-not-allowed opacity-70'
+                  )}
+                >
+                  <input
+                    type="checkbox"
+                    className="h-4 w-4 accent-primary"
+                    checked={on}
+                    disabled={form.role === 'Admin'}
+                    onChange={(e) =>
+                      setForm((f) => ({
+                        ...f,
+                        branches: e.target.checked ? [...f.branches, b.code] : f.branches.filter((c) => c !== b.code),
+                      }))
+                    }
+                  />
+                  {b.name}
+                </label>
+              );
+            })}
+          </div>
+        </FormField>
         {record ? (
           <div className="flex items-start justify-between gap-4 rounded-md border px-3 py-2.5">
             <div>
@@ -148,6 +217,8 @@ export default function Employees() {
 
 function EmployeeList({ api, me }) {
   const list = useMasterList(api);
+  const { branch } = useAuth();
+  const allBranches = useAllBranches();
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState(null);
   const [toReset, setToReset] = useState(null);
@@ -156,7 +227,7 @@ function EmployeeList({ api, me }) {
   return (
     <>
       <MasterShell
-        title="Employees"
+        title={`Employees – ${branch?.name || ''}`}
         icon={IdCard}
         list={list}
         searchPlaceholder="Search name, email, role…"
@@ -181,6 +252,7 @@ function EmployeeList({ api, me }) {
               <TH>Name</TH>
               <TH>Email (login ID)</TH>
               <TH>Role</TH>
+              <TH>Branches</TH>
               <TH>Login</TH>
               <TH>Added on</TH>
             </tr>
@@ -204,14 +276,15 @@ function EmployeeList({ api, me }) {
                 </TD>
                 <TD className="font-mono text-xs">{u.email}</TD>
                 <TD><RoleBadge role={u.role} /></TD>
+                <TD><BranchBadges user={u} all={allBranches} /></TD>
                 <TD>{u.isActive ? <Badge variant="success">Active</Badge> : <Badge variant="danger">Switched off</Badge>}</TD>
                 <TD className="whitespace-nowrap">{fmtDate(u.createdAt)}</TD>
               </TR>
             ))}
             {!list.loading && list.data.length === 0 && (
               <tr>
-                <td colSpan={6} className="py-12 text-center text-sm text-muted-foreground">
-                  {list.search ? 'No employees match your search.' : 'No employees yet. Click Add New to create a login.'}
+                <td colSpan={7} className="py-12 text-center text-sm text-muted-foreground">
+                  {list.search ? 'No employees match your search.' : `No one can enter ${branch?.name || 'this branch'} yet. Click Add New to create a login, or tick this branch for an existing one.`}
                 </td>
               </tr>
             )}
@@ -224,6 +297,8 @@ function EmployeeList({ api, me }) {
         record={editing}
         api={api}
         me={me}
+        allBranches={allBranches}
+        here={branch?.code}
         onClose={() => setFormOpen(false)}
         onSaved={() => {
           setFormOpen(false);

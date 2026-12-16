@@ -3,6 +3,7 @@
 // The PDF library is loaded only when a user clicks PDF, so it does not slow down the first page load.
 import http from '@/api/http';
 import { fmtDate, todayISO } from './booking';
+import { branchCompanyInfo } from './branch';
 import logoUrl from '@/assets/cro-logo.png';
 
 /* =====================================================================================
@@ -21,6 +22,20 @@ export const CRO_COMPANY = {
   // Printed after "Line :" on every CRO.
   lineName: 'FIVEM SHIPPING AGENCY PVT. LTD.',
 };
+
+/**
+ * The letterhead for the branch being worked in: Mumbai prints CRO_COMPANY (FIVEM India); Dubai prints its own
+ * company from the branch details (placeholders until the real details are given).
+ */
+export function letterheadCompany() {
+  const co = branchCompanyInfo();
+  if (!co) return CRO_COMPANY;
+  return {
+    name: co.name,
+    addressLines: [co.address, `TRN: ${co.trn}`, `Tel: ${co.phone} | Email: ${co.email}`],
+    lineName: co.name,
+  };
+}
 
 export const CRO_SURVEYOR = {
   name: 'M/S MERCY LOGISTICS',
@@ -106,7 +121,7 @@ export const CRO_NOTICE = [
   ] },
 ];
 
-export const CRO_SIGN_OFF = { greeting: 'Yours faithfully,', forLine: `For ${CRO_COMPANY.name}`, as: 'AS AGENT' };
+export const CRO_SIGN_OFF = { greeting: 'Yours faithfully,', forLine: `For ${CRO_COMPANY.name}`, as: 'AS AGENT' }; // forLine: Mumbai; printing uses letterheadCompany()
 
 /* =====================================================================================
  * BOOKING DATA → CRO FIELDS
@@ -140,7 +155,7 @@ export function croFields(b, line, names) {
     depotName: up(depot?.name || l.depot),
     depotAddress: up(depot?.address),
     containers: line ? `${l.quantity}X${l.size} ${l.containerType}` : '',
-    lineName: CRO_COMPANY.lineName,
+    lineName: letterheadCompany().lineName,
     portOfOrigin: port('inlandFrom'),
     bookingParty: up(names.party.get(String(b.bookingParty || ''))?.partyName),
     pol: port('portOfLoading'),
@@ -213,8 +228,9 @@ function drawPage1(doc, f, logo) {
     const h = height * k;
     doc.addImage(logo, 'PNG', 24.75 + (100 - w) / 2, 19.5 + (75 - h) / 2, w, h);
   }
-  text(doc, CRO_COMPANY.name, 146.25, 33.4, 16.5, 'bold');
-  CRO_COMPANY.addressLines.forEach((s, i) => fitText(doc, s, 146.25, 50.6 + i * 9.92, RIGHT - 150, 8.2));
+  const company = letterheadCompany();
+  text(doc, company.name, 146.25, 33.4, 16.5, 'bold');
+  company.addressLines.forEach((s, i) => fitText(doc, s, 146.25, 50.6 + i * 9.92, RIGHT - 150, 8.2));
 
   // Title bar
   doc.setFillColor(...GREY_1);
@@ -359,7 +375,7 @@ function drawPage2(doc) {
   });
 
   text(doc, CRO_SIGN_OFF.greeting, x, y + 32.5, 8.2);
-  text(doc, CRO_SIGN_OFF.forLine, x, y + 53.1, 8.2, 'bold');
+  text(doc, `For ${letterheadCompany().name}`, x, y + 53.1, 8.2, 'bold');
   text(doc, CRO_SIGN_OFF.as, x, y + 72.1, 8.2);
 }
 

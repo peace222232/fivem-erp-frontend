@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Outlet } from 'react-router-dom';
+import { useAuth } from '@/context/AuthContext';
 import Sidebar from './Sidebar';
 import Topbar from './Topbar';
 
@@ -7,6 +8,7 @@ import Topbar from './Topbar';
 const FOLD_KEY = 'fivem_sidebar_folded';
 
 export default function MainLayout() {
+  const { branch } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(() => {
     try {
@@ -37,7 +39,8 @@ export default function MainLayout() {
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         <Topbar onMenu={() => setMobileOpen(true)} collapsed={collapsed} onToggleCollapse={() => setCollapsed((c) => !c)} />
         <main className="flex-1 overflow-y-auto bg-background p-4 sm:p-6">
-          <Outlet />
+          {/* A new branch starts every page afresh, so nothing from the other branch stays on screen. */}
+          <Outlet key={branch?.code} />
         </main>
       </div>
     </div>

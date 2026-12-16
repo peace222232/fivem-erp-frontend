@@ -6,12 +6,12 @@ import { Input, Select } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Table, THead, TBody, TR, TH, TD } from '@/components/ui/table';
 import { useToast } from '@/components/ui/toast';
-import { useAuth } from '@/context/AuthContext';
+import { useAuth, useBranch } from '@/context/AuthContext';
 import http from '@/api/http';
 import { apiError, cn } from '@/lib/utils';
 import { fmtDate, todayISO, toInputDate } from '@/lib/booking';
 import { fmtMoney, round2 } from '@/lib/invoice';
-import { CRO_COMPANY } from '@/lib/croPdf';
+import { letterheadCompany } from '@/lib/croPdf';
 
 export const PAY_TYPES = [
   { value: 'CASH', label: 'Cash' },
@@ -19,7 +19,9 @@ export const PAY_TYPES = [
   { value: 'NEFT/RTGS', label: 'NEFT / RTGS' },
   { value: 'UPI', label: 'UPI' },
 ];
-const typeLabel = (v) => PAY_TYPES.find((t) => t.value === v)?.label || v;
+// Dubai: no UPI, and NEFT / RTGS reads "Bank transfer".
+const payTypesFor = (vat) => (vat ? PAY_TYPES.filter((t) => t.value !== 'UPI').map((t) => (t.value === 'NEFT/RTGS' ? { ...t, label: 'Bank transfer' } : t)) : PAY_TYPES);
+const typeLabel = (v, vat) => payTypesFor(vat).find((t) => t.value === v)?.label || v;
 
 const th = 'h-9 px-2 text-[11px]';
 const td = 'px-2 py-1.5 text-[13px]';
@@ -37,8 +39,8 @@ function Row({ label, htmlFor, children, className }) {
 const ro = 'h-8 bg-muted/50 text-[13px]';
 const box = 'h-8 text-[13px]';
 
-const emptyPayment = (left, exRate) => ({
-  payDate: todayISO(), payType: 'CASH', currency: 'INR', fxRate: String(exRate || ''), amount: left > 0 ? String(left) : '', tds: '',
+const emptyPayment = (left, exRate, currency = 'INR') => ({
+  payDate: todayISO(), payType: 'CASH', currency, fxRate: String(exRate || ''), amount: left > 0 ? String(left) : '', tds: '',
   bankName: '', accountNo: '', bankBranch: '', bankInfo: '', chequeNo: '', chequeDate: '', otherBranch: '', remarks: '',
 });
 
@@ -49,10 +51,15 @@ const emptyPayment = (left, exRate) => ({
 export default function PaymentDialog({ inv, open, onClose, onChanged }) {
   const toast = useToast();
   const { user, isAdmin, canAccounts } = useAuth();
-  const [options, setOptions] = useState({ banks: [], branches: [] });
+  // Mumbai: INR / USD with TDS. Dubai: AED / USD, no TDS.
+  const branch = useBranch();
+  const { cur } = branch;
+  const vat = branch.isVat;
+  const sym = (n) => (cur === 'INR' ? `₹${fmtMoney(n)}` : `${cur} ${fmtMoney(n)}`);
+  const [options, setOptions] = useState({ banks: [], branches: [], currencies: [cur, 'USD'] });
   const [credit, setCredit] = useState({ credit: 'NO CREDIT', creditDate: '' });
   const [remarks, setRemarks] = useState('');
-  const [pay, setPay] = useState(() => emptyPayment(0, 0));
+  const [pay, setPay] = useState(() => emptyPayment(0, 0, cur));
   const [ticked, setTicked] = useState(new Set());
   const [error, setError] = useState('');
   const [busy, setBusy] = useState('');
@@ -69,7 +76,7 @@ export default function PaymentDialog({ inv, open, onClose, onChanged }) {
     http.get('/export-invoices/payment-options').then((r) => setOptions(r.data)).catch(() => {});
     setCredit({ credit: inv.credit, creditDate: toInputDate(inv.creditDate) || '' });
     setRemarks(inv.remarks || '');
-    setPay(emptyPayment(left, inv.exRate));
+    setPay(emptyPayment(left, inv.exRate, cur));
     setTicked(new Set());
     setError('');
     // Reset only when the window opens or another invoice is shown.
@@ -119,8 +126,8 @@ export default function PaymentDialog({ inv, open, onClose, onChanged }) {
   const insert = (e) => {
     e.preventDefault();
     run('insert', async () => {
-      if (inInr <= 0) throw new Error('Enter the Payment Amount or the TDS Amount');
-      if (inInr > left) throw new Error(`Payment + TDS (₹${fmtMoney(inInr)}) is more than what is left to pay: ₹${fmtMoney(left)}`);
+      if (inInr <= 0) throw new Error(vat ? 'Enter the Payment Amount' : 'Enter the Payment Amount or the TDS Amount');
+      if (inInr > left) throw new Error(`Payment${vat ? '' : ' + TDS'} (${sym(inInr)}) is more than what is left to pay: ${sym(left)}`);
       done(await http.post(`/export-invoices/${inv._id}/payments`, pay).then((r) => r.data));
     });
   };
@@ -168,7 +175,7 @@ export default function PaymentDialog({ inv, open, onClose, onChanged }) {
           <Row label="Invoice Date"><Input value={fmtDate(inv.invoiceDate)} readOnly className={ro} /></Row>
           <Row label="EX.Rate"><Input value={inv.exRate || ''} readOnly className={ro} /></Row>
           <Row label="Total Amount"><Input value={fmtMoney(inv.actualTotal)} readOnly className={cn(ro, 'font-semibold')} /></Row>
-          <Row label="TDS Amount"><Input value={fmtMoney(inv.tdsAmount)} readOnly className={ro} /></Row>
+          {!vat && <Row label="TDS Amount"><Input value={fmtMoney(inv.tdsAmount)} readOnly className={ro} /></Row>}
           <Row label="Payment Amount"><Input value={fmtMoney(inv.paymentAmount)} readOnly className={ro} /></Row>
           <Row label="Balance Amount">
             <Input value={inv.balanceAmount > 0 ? fmtMoney(inv.balanceAmount) : 'Fully paid'} readOnly className={cn(ro, 'font-semibold')} />
@@ -176,7 +183,7 @@ export default function PaymentDialog({ inv, open, onClose, onChanged }) {
           <Row label="Waiting for check" className="md:col-span-2">
             <span className="text-[13px] text-muted-foreground">
               {waiting.length
-                ? `${waiting.length} payment(s), ₹${fmtMoney(waiting.reduce((s, p) => s + p.amount + p.tds, 0))} – not counted until Accounts approves`
+                ? `${waiting.length} payment(s), ${sym(waiting.reduce((s, p) => s + p.amount + p.tds, 0))} – not counted until Accounts approves`
                 : 'None'}
             </span>
           </Row>
@@ -191,7 +198,7 @@ export default function PaymentDialog({ inv, open, onClose, onChanged }) {
 
         <div className="grid gap-x-6 gap-y-2 rounded-lg border px-3 py-2 md:grid-cols-2">
           <Row label="Branch"><Input value={`${inv.branch}${branchName ? ` – ${branchName}` : ''}`} readOnly className={ro} /></Row>
-          <Row label="Invoice Header"><Input value={CRO_COMPANY.name} readOnly className={ro} /></Row>
+          <Row label="Invoice Header"><Input value={letterheadCompany().name} readOnly className={ro} /></Row>
         </div>
 
         {/* Payment entry */}
@@ -216,8 +223,7 @@ export default function PaymentDialog({ inv, open, onClose, onChanged }) {
             <Row label="Currency" htmlFor="pay-cur">
               <div className="flex gap-2">
                 <Select id="pay-cur" value={pay.currency} onChange={changeCurrency} className={box}>
-                  <option value="INR">INR</option>
-                  <option value="USD">USD</option>
+                  {(options.currencies || [cur, 'USD']).map((c) => <option key={c} value={c}>{c}</option>)}
                 </Select>
                 {usd && <Input aria-label="EX.Rate for this payment" title="EX.Rate for this payment" value={pay.fxRate} onChange={set('fxRate')} inputMode="decimal" className={cn(box, 'w-24')} />}
               </div>
@@ -235,7 +241,7 @@ export default function PaymentDialog({ inv, open, onClose, onChanged }) {
             </Row>
             <Row label="Payment Type" htmlFor="pay-type">
               <Select id="pay-type" value={pay.payType} onChange={set('payType')} className={box}>
-                {PAY_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+                {payTypesFor(vat).map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
               </Select>
             </Row>
             <Row label={refLabel} htmlFor="pay-chq">
@@ -249,9 +255,11 @@ export default function PaymentDialog({ inv, open, onClose, onChanged }) {
             <Row label={`Payment Amount${usd ? ' ($)' : ''}`} htmlFor="pay-amount">
               <Input id="pay-amount" value={pay.amount} onChange={set('amount')} inputMode="decimal" className={box} />
             </Row>
-            <Row label={`TDS Amount${usd ? ' ($)' : ''}`} htmlFor="pay-tds">
-              <Input id="pay-tds" value={pay.tds} onChange={set('tds')} inputMode="decimal" className={box} />
-            </Row>
+            {!vat && (
+              <Row label={`TDS Amount${usd ? ' ($)' : ''}`} htmlFor="pay-tds">
+                <Input id="pay-tds" value={pay.tds} onChange={set('tds')} inputMode="decimal" className={box} />
+              </Row>
+            )}
 
             {pay.payType === 'CHEQUE' && (
               <Row label="Cheque Date" htmlFor="pay-chq-date">
@@ -267,7 +275,7 @@ export default function PaymentDialog({ inv, open, onClose, onChanged }) {
             <Row label="Pay Remarks" htmlFor="pay-remarks"><Input id="pay-remarks" value={pay.remarks} onChange={set('remarks')} maxLength={200} className={box} /></Row>
             <div className="flex flex-wrap items-center justify-end gap-2">
               <span className="mr-auto text-xs text-muted-foreground">
-                {usd && inInr > 0 ? `= ₹${fmtMoney(inInr)} · ` : ''}Left to pay ₹{fmtMoney(left)}
+                {usd && inInr > 0 ? `= ${sym(inInr)} · ` : ''}Left to pay {sym(left)}
               </span>
               <Button type="submit" size="sm" disabled={Boolean(busy) || left <= 0}>
                 {busy === 'insert' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />} Insert
@@ -300,7 +308,7 @@ export default function PaymentDialog({ inv, open, onClose, onChanged }) {
                   <TH className={th}>Voc Date</TH>
                   <TH className={th}>Invoice</TH>
                   <TH className={cn(th, num)}>Pay Amount</TH>
-                  <TH className={cn(th, num)}>TDS Amount</TH>
+                  {!vat && <TH className={cn(th, num)}>TDS Amount</TH>}
                   <TH className={th}>Client Bank</TH>
                   <TH className={th}>A/c No</TH>
                   <TH className={th}>Branch</TH>
@@ -327,11 +335,11 @@ export default function PaymentDialog({ inv, open, onClose, onChanged }) {
                       {fmtMoney(p.amount)}
                       {p.currency === 'USD' && <div className="text-[11px] text-muted-foreground">$ {fmtMoney(p.amountFc)} @ {p.fxRate}</div>}
                     </TD>
-                    <TD className={cn(td, num)}>{fmtMoney(p.tds)}</TD>
+                    {!vat && <TD className={cn(td, num)}>{fmtMoney(p.tds)}</TD>}
                     <TD className={td}>{p.bankName || '—'}</TD>
                     <TD className={cn(td, 'font-mono')}>{p.accountNo || '—'}</TD>
                     <TD className={td}>{p.bankBranch || '—'}</TD>
-                    <TD className={td}><Badge variant="muted">{typeLabel(p.payType)}</Badge></TD>
+                    <TD className={td}><Badge variant="muted">{typeLabel(p.payType, vat)}</Badge></TD>
                     <TD className={cn(td, 'font-mono')}>
                       {p.chequeNo || p.refNo || '—'}
                       {p.chequeDate && <span className="ml-1 text-muted-foreground">({fmtDate(p.chequeDate)})</span>}

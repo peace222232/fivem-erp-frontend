@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { storedBranch, storeBranch } from '@/lib/branch';
 
 export const TOKEN_KEY = 'fivem_token';
 
@@ -10,6 +11,9 @@ const http = axios.create({
 http.interceptors.request.use((config) => {
   const token = localStorage.getItem(TOKEN_KEY);
   if (token) config.headers.Authorization = `Bearer ${token}`;
+  // Which branch's data this tab works with (set on the Select Branch screen).
+  const branch = storedBranch();
+  if (branch) config.headers['X-Branch'] = branch;
   return config;
 });
 
@@ -21,6 +25,10 @@ http.interceptors.response.use(
     if (err.response?.status === 401 && !isLogin) {
       localStorage.removeItem(TOKEN_KEY);
       if (window.location.pathname !== '/login') window.location.assign('/login');
+    } else if (err.response?.data?.details === 'CHOOSE_BRANCH') {
+      // No branch chosen in this tab, or no longer allowed into it: choose again.
+      storeBranch('');
+      if (window.location.pathname !== '/select-branch') window.location.assign('/select-branch');
     }
     return Promise.reject(err);
   }

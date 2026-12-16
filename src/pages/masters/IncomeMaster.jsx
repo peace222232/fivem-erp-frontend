@@ -7,7 +7,7 @@ import { Input, Select } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/components/ui/toast';
-import { useAuth } from '@/context/AuthContext';
+import { useAuth, useBranch } from '@/context/AuthContext';
 import http, { resource } from '@/api/http';
 import { useMasterList } from '@/hooks/useMasterList';
 import { apiError } from '@/lib/utils';
@@ -20,13 +20,16 @@ export const UNITS = [
   { value: 'DOCS', text: 'DOCS – once per BL' },
 ];
 export const CURRENCIES = [
-  { value: 'C', text: 'C – INR (local)' },
+  { value: 'C', text: 'C – local currency' }, // shown as INR (Mumbai) or AED (Dubai) below
   { value: '$', text: '$ – US dollar' },
 ];
 const EMPTY = { code: '', description: '', unit: 'CONT', currency: 'C', gstPercent: '18', sacCode: '', isActive: true, isOceanFreight: false };
 
 function ChargeForm({ open, onClose, onSaved, api, record, nextCode }) {
   const toast = useToast();
+  // Mumbai: GST % and SAC code. Dubai: VAT % (starts at 5) and no SAC code.
+  const branch = useBranch();
+  const vat = branch.isVat;
   const [form, setForm] = useState(EMPTY);
   const [errors, setErrors] = useState({});
   const [serverError, setServerError] = useState('');
@@ -46,7 +49,7 @@ function ChargeForm({ open, onClose, onSaved, api, record, nextCode }) {
             isActive: record.isActive,
             isOceanFreight: record.isOceanFreight,
           }
-        : EMPTY
+        : { ...EMPTY, gstPercent: String(branch.defaultTaxPercent ?? 18) }
     );
     setErrors({});
     setServerError('');
@@ -120,17 +123,21 @@ function ChargeForm({ open, onClose, onSaved, api, record, nextCode }) {
               {UNITS.map((u) => <option key={u.value} value={u.value}>{u.text}</option>)}
             </Select>
           </FormField>
-          <FormField label="Currency (ct)" htmlFor="ch-cur" required hint="$ lines use the day's USD → INR rate">
+          <FormField label="Currency (ct)" htmlFor="ch-cur" required hint={`$ lines use the day's USD → ${branch.cur} rate`}>
             <Select id="ch-cur" value={form.currency} onChange={set('currency')}>
-              {CURRENCIES.map((c) => <option key={c.value} value={c.value}>{c.text}</option>)}
+              {CURRENCIES.map((c) => (
+                <option key={c.value} value={c.value}>{c.value === 'C' ? `C – ${branch.cur} (local)` : c.text}</option>
+              ))}
             </Select>
           </FormField>
-          <FormField label="GST %" htmlFor="ch-gst" error={errors.gstPercent} hint="Usual rate; can be changed on the invoice">
+          <FormField label={`${branch.taxWord} %`} htmlFor="ch-gst" error={errors.gstPercent} hint={vat ? 'Usual VAT rate (5 or 0); can be changed on each invoice line' : 'Usual rate; can be changed on the invoice'}>
             <Input id="ch-gst" value={form.gstPercent} onChange={set('gstPercent')} inputMode="decimal" maxLength={5} />
           </FormField>
-          <FormField label="SAC Code" htmlFor="ch-sac" error={errors.sacCode} hint="6 digits, printed on the invoice">
-            <Input id="ch-sac" value={form.sacCode} onChange={set('sacCode')} inputMode="numeric" maxLength={6} />
-          </FormField>
+          {!vat && (
+            <FormField label="SAC Code" htmlFor="ch-sac" error={errors.sacCode} hint="6 digits, printed on the invoice">
+              <Input id="ch-sac" value={form.sacCode} onChange={set('sacCode')} inputMode="numeric" maxLength={6} />
+            </FormField>
+          )}
         </div>
         <div className="space-y-2 rounded-md border px-3 py-2.5">
           <div className="flex items-start justify-between gap-4">
@@ -163,6 +170,7 @@ export default function IncomeMaster() {
   }, [active]);
   const list = useMasterList(api, { pageSize: 50 });
   const { isAdmin, canAccounts } = useAuth();
+  const branch = useBranch();
   const toast = useToast();
 
   const [formOpen, setFormOpen] = useState(false);
@@ -205,7 +213,7 @@ export default function IncomeMaster() {
         title="Income Master"
         icon={Coins}
         list={list}
-        searchPlaceholder="Search code, description, SAC…"
+        searchPlaceholder={branch.isVat ? 'Search code, description…' : 'Search code, description, SAC…'}
         actions={
           <>
             <Select value={active} onChange={(e) => setActive(e.target.value)} aria-label="Show" className="w-36">
@@ -238,8 +246,8 @@ export default function IncomeMaster() {
               <TH>Description</TH>
               <TH>Units</TH>
               <TH>ct</TH>
-              <TH className="text-right">GST %</TH>
-              <TH>SAC Code</TH>
+              <TH className="text-right">{branch.taxWord} %</TH>
+              {!branch.isVat && <TH>SAC Code</TH>}
               <TH>Status</TH>
             </tr>
           </THead>
@@ -265,7 +273,7 @@ export default function IncomeMaster() {
                 <TD>{c.unit}</TD>
                 <TD className="font-mono">{c.currency}</TD>
                 <TD className="text-right tabular-nums">{c.gstPercent}</TD>
-                <TD className="font-mono">{c.sacCode || <span className="text-slate-300">—</span>}</TD>
+                {!branch.isVat && <TD className="font-mono">{c.sacCode || <span className="text-slate-300">—</span>}</TD>}
                 <TD>{c.isActive ? <Badge variant="success">Active</Badge> : <Badge variant="muted">Switched off</Badge>}</TD>
               </TR>
             ))}

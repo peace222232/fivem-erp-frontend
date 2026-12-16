@@ -3,7 +3,7 @@
 // The PDF library is loaded only when a user clicks Print, so it does not slow down the first page load.
 import http from '@/api/http';
 import { fmtDate } from './booking';
-import { CRO_COMPANY } from './croPdf';
+import { letterheadCompany } from './croPdf';
 import logoUrl from '@/assets/cro-logo.png';
 
 /* =====================================================================================
@@ -20,7 +20,7 @@ export const BL_TEXT = {
   subtitle: 'FOR PORT TO PORT OR COMBINED TRANSPORT SHIPMENT',
   deliveryLabel: 'FOR DELIVERY OF GOODS PLEASE APPLY TO:',
   particulars: 'PARTICULARS FURNISHED BY THE SHIPPER – NOT CHECKED BY THE CARRIER',
-  signFor: `For ${CRO_COMPANY.name}`,
+  signFor: '', // "For <company>": the branch's company, worked out when printing
   signAs: 'AS CARRIER',
   signLine: 'Authorised Signatory',
   // Short terms printed at the foot of the page.
@@ -160,8 +160,9 @@ function drawBl(doc, bl, logo) {
 
   doc.rect(RX, 104, RW, 100);
   if (logo) doc.addImage(logo, 'PNG', RX + 8, 114, 54, 54);
-  block(doc, CRO_COMPANY.name, RX + 70, 122, RW - 78, 9.5, 2, 'bold');
-  block(doc, CRO_COMPANY.addressLines.join(' '), RX + 70, 146, RW - 78, 6.4, 7);
+  const company = letterheadCompany();
+  block(doc, company.name, RX + 70, 122, RW - 78, 9.5, 2, 'bold');
+  block(doc, company.addressLines.join(' '), RX + 70, 146, RW - 78, 6.4, 7);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(8);
   doc.text(TYPE_NOTE[bl.blType] || '', RX + 8, 196);
@@ -278,7 +279,7 @@ function drawBl(doc, bl, logo) {
   doc.rect(sx, iy, R - sx, 56);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(7.5);
-  doc.text(BL_TEXT.signFor, sx + (R - sx) / 2, iy + 12, { align: 'center' });
+  doc.text(BL_TEXT.signFor || `For ${letterheadCompany().name}`, sx + (R - sx) / 2, iy + 12, { align: 'center' });
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(7);
   doc.text(`${BL_TEXT.signLine}  ·  ${BL_TEXT.signAs}`, sx + (R - sx) / 2, iy + 50, { align: 'center' });

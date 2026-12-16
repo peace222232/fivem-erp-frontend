@@ -21,15 +21,16 @@ export default function Login() {
   const [forgotOpen, setForgotOpen] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  if (user) return <Navigate to="/dashboard" replace />;
+  if (user) return <Navigate to="/select-branch" replace />;
 
   const submit = async (e) => {
     e.preventDefault();
     setBusy(true);
     try {
       await login(form.email, form.password);
-      toast.success('Welcome back! Opening your dashboard…', { title: 'Login Successful' });
-      navigate(location.state?.from?.pathname || '/dashboard', { replace: true });
+      toast.success('Welcome back! Choose your branch.', { title: 'Login Successful' });
+      // Every login goes to Select Branch first (Mumbai or Dubai).
+      navigate('/select-branch', { replace: true, state: { from: location.state?.from } });
     } catch (err) {
       toast.error(apiError(err, 'Invalid email or password. Please check them and try again.'), { title: 'Login Failed' });
       setBusy(false);

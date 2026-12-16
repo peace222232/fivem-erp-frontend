@@ -116,7 +116,7 @@ function BackupPage() {
       <PageHeader
         title="Database"
         highlightedText="Backups"
-        description="Copies of all FIVEM data in the company Google Drive, made every night at 2:00 AM India time."
+        description="Copies of all FIVEM data (Mumbai and Dubai) in the company Google Drive, made every night at 2:00 AM India time."
         action={
           <div className="flex gap-2">
             <Button variant="outline" onClick={load} disabled={working}><RefreshCw className="h-4 w-4" /> Refresh</Button>
@@ -305,7 +305,7 @@ function RestoreDialog({ file, onClose, onDone }) {
       }
     >
       <ul className="list-disc space-y-1.5 pl-5 text-sm text-muted-foreground">
-        <li><b className="text-foreground">All FIVEM data goes back to {file ? fmtIndiaTime(file.createdAt) : ''}.</b> Anything entered after that is lost: bookings, BLs, invoices, payments, masters and logins.</li>
+        <li><b className="text-foreground">All FIVEM data, Mumbai and Dubai, goes back to {file ? fmtIndiaTime(file.createdAt) : ''}.</b> Anything entered after that is lost: bookings, BLs, invoices, payments, masters and logins.</li>
         <li>First, a copy of today's data is saved to Google Drive as "Before restore", so this can be undone by restoring that copy.</li>
         <li>Ask everyone to stop working for a few minutes. Saving is blocked while the restore runs.</li>
       </ul>

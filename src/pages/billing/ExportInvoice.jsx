@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  AlertTriangle, BadgeCheck, FilePlus2, FileText, IndianRupee, Loader2, Lock, Pencil, Printer, ReceiptText, RefreshCw, Search, Trash2,
+  AlertTriangle, BadgeCheck, Banknote, FilePlus2, FileText, IndianRupee, Loader2, Lock, Pencil, Printer, ReceiptText, RefreshCw, Search, Trash2,
 } from 'lucide-react';
 import { Table, THead, TBody, TR, TH, TD } from '@/components/ui/table';
 import { Dialog, ConfirmDialog } from '@/components/ui/dialog';
@@ -9,7 +9,7 @@ import { Input, Select } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/components/ui/toast';
 import SearchSelect from '@/components/ui/search-select';
-import { useAuth } from '@/context/AuthContext';
+import { useAuth, useBranch } from '@/context/AuthContext';
 import http from '@/api/http';
 import { apiError, cn } from '@/lib/utils';
 import { fmtDate } from '@/lib/booking';
@@ -38,6 +38,10 @@ export const CheckerBadge = ({ inv }) =>
 
 function LineDialog({ row, inv, onClose, onSaved }) {
   const toast = useToast();
+  // Dubai invoices (gstType VAT): one VAT % typed per line (5 or 0), amounts in AED, no SAC / CGST / SGST.
+  const { cur } = useBranch();
+  const vat = inv?.gstType === 'VAT';
+  const tax = vat ? 'VAT' : 'GST';
   const [f, setF] = useState(null);
   const [gstTyped, setGstTyped] = useState(false);
   const [error, setError] = useState('');
@@ -81,11 +85,11 @@ function LineDialog({ row, inv, onClose, onSaved }) {
 
   const save = async (e) => {
     e.preventDefault();
-    for (const [k, label] of [['qty', 'Qty'], ['rate', 'Rate'], ['gstPercent', 'GST %']]) {
+    for (const [k, label] of [['qty', 'Qty'], ['rate', 'Rate'], ['gstPercent', `${tax} %`]]) {
       if (f[k].trim() !== '' && !(Number(f[k]) >= 0)) return setError(`${label} must be a number`);
     }
     if (f.currency === '$' && Number(f.rate) > 0 && !(Number(f.exRate) > 0)) return setError('Enter the Currency rate/$');
-    if (Number(f.gstPercent) > 40) return setError('GST % cannot be above 40');
+    if (Number(f.gstPercent) > 40) return setError(`${tax} % cannot be above 40`);
     setBusy(true);
     setError('');
     try {
@@ -139,13 +143,22 @@ function LineDialog({ row, inv, onClose, onSaved }) {
           <p className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800">This invoice is approved. Saving a change puts the Checker back to N.</p>
         )}
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {ro('Shipper State Code', inv.partyStateCode || '—')}
-          {ro('Branch State Code', INVOICE_COMPANY.stateCode)}
+          {vat ? (
+            <>
+              {ro('Client TRN', inv.partyGstin || '—')}
+              {ro('Emirate', inv.partyState || '—')}
+            </>
+          ) : (
+            <>
+              {ro('Shipper State Code', inv.partyStateCode || '—')}
+              {ro('Branch State Code', INVOICE_COMPANY.stateCode)}
+            </>
+          )}
           {ro('Units', row.charge.unit)}
           {ro('ct (master)', row.charge.currency)}
           <FormField label="ct New" htmlFor="ln-cur">
             <Select id="ln-cur" value={f.currency} onChange={set('currency')}>
-              <option value="C">C – INR</option>
+              <option value="C">C – {cur}</option>
               <option value="$">$ – USD</option>
             </Select>
           </FormField>
@@ -154,21 +167,21 @@ function LineDialog({ row, inv, onClose, onSaved }) {
               <Input id="ln-fx" value={f.exRate} onChange={set('exRate')} inputMode="decimal" />
             </FormField>
           ) : (
-            ro('Currency rate/$', '1 (INR)')
+            ro('Currency rate/$', `1 (${cur})`)
           )}
           <FormField label="Qty" htmlFor="ln-qty" hint={row.charge.unit === 'CONT' ? 'Containers on the BL' : 'Once per BL'}>
             <Input id="ln-qty" value={f.qty} onChange={set('qty')} inputMode="decimal" />
           </FormField>
-          <FormField label={`Rate (${f.currency === '$' ? 'USD' : 'INR'})`} htmlFor="ln-rate" hint="0 removes the line">
+          <FormField label={`Rate (${f.currency === '$' ? 'USD' : cur})`} htmlFor="ln-rate" hint="0 removes the line">
             <Input id="ln-rate" value={f.rate} onChange={set('rate')} inputMode="decimal" autoFocus />
           </FormField>
         </div>
         <div className="grid grid-cols-2 gap-3 rounded-lg border p-3 sm:grid-cols-4">
-          {ro('Amount (INR)', fmtMoney(preview.amount))}
-          <FormField label="GST %" htmlFor="ln-gst">
+          {ro(`Amount (${cur})`, fmtMoney(preview.amount))}
+          <FormField label={`${tax} %`} htmlFor="ln-gst" hint={vat ? 'Type 5 or 0' : undefined}>
             <Input id="ln-gst" value={f.gstPercent} onChange={set('gstPercent')} inputMode="decimal" />
           </FormField>
-          <FormField label="GST Amount" htmlFor="ln-gsta" hint={gstTyped ? 'Typed by hand' : 'Worked out; type to change'}>
+          <FormField label={`${tax} Amount`} htmlFor="ln-gsta" hint={gstTyped ? 'Typed by hand' : 'Worked out; type to change'}>
             <Input
               id="ln-gsta"
               value={gstTyped ? f.gstAmount : preview.gstAmount.toFixed(2)}
@@ -180,7 +193,7 @@ function LineDialog({ row, inv, onClose, onSaved }) {
             />
           </FormField>
           {ro('Total Amount', fmtMoney(preview.total))}
-          {igst ? (
+          {vat ? null : igst ? (
             <>
               {ro('IGST %', preview.igstPercent)}
               {ro('IGST Amount', fmtMoney(preview.igstAmount))}
@@ -194,7 +207,7 @@ function LineDialog({ row, inv, onClose, onSaved }) {
         </div>
         {gstTyped && (
           <button type="button" className="text-xs text-link underline" onClick={() => { setGstTyped(false); setF((x) => ({ ...x, gstAmount: '' })); }}>
-            Work the GST Amount out again
+            Work the {tax} Amount out again
           </button>
         )}
       </form>
@@ -207,6 +220,8 @@ function LineDialog({ row, inv, onClose, onSaved }) {
 function InvoicePanel({ id, onChanged, onDeleted }) {
   const toast = useToast();
   const { isAdmin, canAccounts } = useAuth();
+  const branch = useBranch();
+  const { cur } = branch;
   const [view, setView] = useState(null);
   const [error, setError] = useState('');
   const [editRow, setEditRow] = useState(null);
@@ -288,6 +303,8 @@ function InvoicePanel({ id, onChanged, onDeleted }) {
   const payments = inv.payments || [];
   const paidLock = payments.length > 0;
   const igst = inv.gstType === 'IGST';
+  const vat = inv.gstType === 'VAT'; // Dubai
+  const PayIcon = cur === 'INR' ? IndianRupee : Banknote;
   const shown = onlyCharged ? rows.filter((r) => r.line) : rows;
 
   return (
@@ -311,7 +328,7 @@ function InvoicePanel({ id, onChanged, onDeleted }) {
           )}
           {inv.checked && (
             <Button variant="outline" disabled={Boolean(busy)} onClick={() => setPayOpen(true)} title="Credit status and payments">
-              <IndianRupee className="h-4 w-4" /> Payment
+              <PayIcon className="h-4 w-4" /> Payment
               {payments.some((p) => p.status === 'PENDING') && (
                 <Badge variant="warning" className="ml-1">{payments.filter((p) => p.status === 'PENDING').length} to check</Badge>
               )}
@@ -321,7 +338,7 @@ function InvoicePanel({ id, onChanged, onDeleted }) {
             variant="outline"
             disabled={!inv.checked || Boolean(busy)}
             title={inv.checked ? 'Download the invoice PDF' : 'Accounts must approve it first (Checker Y)'}
-            onClick={() => act('print', () => downloadInvoicePdf(inv._id))}
+            onClick={() => act('print', () => downloadInvoicePdf(inv._id, branch))}
           >
             {busy === 'print' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Printer className="h-4 w-4" />} Print
           </Button>
@@ -351,7 +368,7 @@ function InvoicePanel({ id, onChanged, onDeleted }) {
             <CheckerBadge inv={inv} /> {inv.checked ? inv.checkedBy?.name || '' : 'Not approved'}
           </span>
         </Info>
-        <Info label="GST">{igst ? 'IGST (other state)' : 'CGST + SGST (Maharashtra)'}</Info>
+        <Info label={vat ? 'VAT' : 'GST'}>{vat ? `VAT (${cur})` : igst ? 'IGST (other state)' : 'CGST + SGST (Maharashtra)'}</Info>
         <Info label="EX Rate (USD)">{inv.exRate || '—'}</Info>
         <Info label="Total Amount">{fmtMoney(inv.totalAmount)}</Info>
         <Info label="Actual Total">
@@ -416,10 +433,10 @@ function InvoicePanel({ id, onChanged, onDeleted }) {
                 <TH className={cn(th, num)}>Qty</TH>
                 <TH className={cn(th, num)}>Rate</TH>
                 <TH className={cn(th, num)}>Amount</TH>
-                <TH className={th}>SAC</TH>
-                <TH className={cn(th, num)}>GST %</TH>
-                <TH className={cn(th, num)}>GST Amt</TH>
-                {igst ? (
+                {!vat && <TH className={th}>SAC</TH>}
+                <TH className={cn(th, num)}>{vat ? 'VAT' : 'GST'} %</TH>
+                <TH className={cn(th, num)}>{vat ? 'VAT' : 'GST'} Amt</TH>
+                {vat ? null : igst ? (
                   <>
                     <TH className={cn(th, num)}>IGST %</TH>
                     <TH className={cn(th, num)}>IGST Amt</TH>
@@ -454,10 +471,10 @@ function InvoicePanel({ id, onChanged, onDeleted }) {
                     <TD className={cn(td, num)}>{l ? l.qty : r.qty}</TD>
                     <TD className={cn(td, num)}>{l ? fmtMoney(l.rate) : '0'}</TD>
                     <TD className={cn(td, num)}>{l ? fmtMoney(l.amount) : '0'}</TD>
-                    <TD className={cn(td, 'font-mono')}>{l?.sacCode || r.charge.sacCode || ''}</TD>
+                    {!vat && <TD className={cn(td, 'font-mono')}>{l?.sacCode || r.charge.sacCode || ''}</TD>}
                     <TD className={cn(td, num)}>{l ? l.gstPercent : r.charge.gstPercent}</TD>
                     <TD className={cn(td, num)}>{l ? fmtMoney(l.gstAmount) : '0'}</TD>
-                    {igst ? (
+                    {vat ? null : igst ? (
                       <>
                         <TD className={cn(td, num)}>{l ? l.igstPercent : 0}</TD>
                         <TD className={cn(td, num)}>{l ? fmtMoney(l.igstAmount) : '0'}</TD>
@@ -477,10 +494,10 @@ function InvoicePanel({ id, onChanged, onDeleted }) {
               <TR className="bg-muted/40 font-semibold">
                 <TD className={td} colSpan={9}>Total ({inv.lines.length} line{inv.lines.length === 1 ? '' : 's'})</TD>
                 <TD className={cn(td, num)}>{fmtMoney(inv.amount)}</TD>
-                <TD className={td} />
+                {!vat && <TD className={td} />}
                 <TD className={td} />
                 <TD className={cn(td, num)}>{fmtMoney(inv.gstAmount)}</TD>
-                {igst ? (
+                {vat ? null : igst ? (
                   <>
                     <TD className={td} />
                     <TD className={cn(td, num)}>{fmtMoney(inv.igstAmount)}</TD>
@@ -561,15 +578,18 @@ const Info = ({ label, children }) => (
 
 /* ---------- the page ---------- */
 
+// [label, class, india-only]. Dubai has no TDS, CGST, SGST or IGST columns, and "GST" reads "VAT".
 const COLS = [
   ['BL No'], ['Party Code'], ['Party Name'], ['Issue Date'], ['Invoice No', num], ['Invoice Date'], ['Amount', num], ['GST', num],
-  ['Total Amount', num], ['Payment Amount', num], ['br'], ['Booking No'], ['TDS Amount', num], ['Balance Amount', num], ['Remarks'],
-  ['POL'], ['POD'], ['EX Rate', num], ['Checker'], ['Checked By'], ['CGST', num], ['SGST', num], ['IGST', num], ['BLact'], ['INVact'],
+  ['Total Amount', num], ['Payment Amount', num], ['br'], ['Booking No'], ['TDS Amount', num, true], ['Balance Amount', num], ['Remarks'],
+  ['POL'], ['POD'], ['EX Rate', num], ['Checker'], ['Checked By'], ['CGST', num, true], ['SGST', num, true], ['IGST', num, true], ['BLact'], ['INVact'],
   ['Credit'], ['Credit Date'], ['Actual Total', num],
 ];
 
 export default function ExportInvoice() {
   const toast = useToast();
+  const { cur, isVat } = useBranch();
+  const cols = COLS.filter((c) => !(isVat && c[2])).map(([label, cls]) => [label === 'GST' && isVat ? 'VAT' : label, cls]);
   const [voyages, setVoyages] = useState([]);
   const [choice, setChoice] = useState('');
   const [data, setData] = useState(null);
@@ -659,11 +679,11 @@ export default function ExportInvoice() {
           <p className="text-sm">
             {data.rate ? (
               <>
-                USD → INR <b>{data.rate.usdInr}</b> (rate of {fmtDate(data.rate.date)}){' '}
+                USD → {cur} <b>{data.rate.usdInr}</b> (rate of {fmtDate(data.rate.date)}){' '}
                 {data.rate.isToday ? <Badge variant="success">Updated today</Badge> : <Badge variant="warning">Not updated today</Badge>}
               </>
             ) : (
-              <span className="text-red-600">No USD → INR rate yet. Accounts must enter it in Masters → Exchange Rate before invoices can be made.</span>
+              <span className="text-red-600">No USD → {cur} rate yet. Accounts must enter it in Masters → Exchange Rate before invoices can be made.</span>
             )}
           </p>
         )}
@@ -702,7 +722,7 @@ export default function ExportInvoice() {
                     />
                   </TH>
                   <TH className={th}>Open</TH>
-                  {COLS.map(([label, cls]) => (
+                  {cols.map(([label, cls]) => (
                     <TH key={label} className={cn(th, cls)}>{label}</TH>
                   ))}
                 </tr>
@@ -741,7 +761,7 @@ export default function ExportInvoice() {
                       <TD className={cn(td, num)}>{inv ? money(inv.paymentAmount) : dash}</TD>
                       <TD className={cn(td, 'font-mono')}>{r.branch}</TD>
                       <TD className={cn(td, 'font-mono')}>{r.bookingNo}</TD>
-                      <TD className={cn(td, num)}>{inv ? money(inv.tdsAmount) : dash}</TD>
+                      {!isVat && <TD className={cn(td, num)}>{inv ? money(inv.tdsAmount) : dash}</TD>}
                       <TD className={cn(td, num)}>{inv ? money(inv.balanceAmount) : dash}</TD>
                       <TD className={cn(td, 'max-w-[12rem] truncate')} title={inv?.remarks}>{inv?.remarks || ''}</TD>
                       <TD className={cn(td, 'font-mono')}>{r.pol}</TD>
@@ -749,9 +769,13 @@ export default function ExportInvoice() {
                       <TD className={cn(td, num)}>{inv ? inv.exRate : dash}</TD>
                       <TD className={td}>{inv ? <CheckerBadge inv={inv} /> : dash}</TD>
                       <TD className={td}>{inv?.checkedBy?.name || ''}</TD>
-                      <TD className={cn(td, num)}>{inv ? money(inv.cgstAmount) : dash}</TD>
-                      <TD className={cn(td, num)}>{inv ? money(inv.sgstAmount) : dash}</TD>
-                      <TD className={cn(td, num)}>{inv ? money(inv.igstAmount) : dash}</TD>
+                      {!isVat && (
+                        <>
+                          <TD className={cn(td, num)}>{inv ? money(inv.cgstAmount) : dash}</TD>
+                          <TD className={cn(td, num)}>{inv ? money(inv.sgstAmount) : dash}</TD>
+                          <TD className={cn(td, num)}>{inv ? money(inv.igstAmount) : dash}</TD>
+                        </>
+                      )}
                       <TD className={cn(td, 'font-mono')}>{r.bl.blAct}</TD>
                       <TD className={cn(td, 'font-mono')}>{inv ? inv.invAct : dash}</TD>
                       <TD className={td}>{inv ? inv.credit : dash}</TD>
@@ -762,7 +786,7 @@ export default function ExportInvoice() {
                 })}
                 {!rows.length && (
                   <tr>
-                    <td colSpan={COLS.length + 2} className="py-10 text-center text-sm text-muted-foreground">No BL has containers on this voyage yet.</td>
+                    <td colSpan={cols.length + 2} className="py-10 text-center text-sm text-muted-foreground">No BL has containers on this voyage yet.</td>
                   </tr>
                 )}
               </TBody>

@@ -6,12 +6,14 @@ import { Input, Select } from '@/components/ui/input';
 import { useToast } from '@/components/ui/toast';
 import FormField, { FormSection } from './FormField';
 import { INDIA_STATES } from '@/lib/indiaStates';
-import { isIndia, validateParty } from '@/lib/validators';
+import { isIndia, isUae, validateParty } from '@/lib/validators';
 import { apiError } from '@/lib/utils';
+import { useBranch } from '@/context/AuthContext';
 
 const COMMON = {
   contactPerson: '', mobileNo: '', panNo: '', address: '', address1: '', address2: '',
   city: '', pincode: '', state: '', stateCode: '', country: 'India', email1: '', email2: '', gstNo: '', mail: true,
+  trn: '', emirate: '', poBox: '',
 };
 
 /** Add / Edit form for Client and Consignee masters. */
@@ -19,8 +21,11 @@ export default function PartyFormDialog({ open, onClose, onSaved, api, record, c
   const { label, codeField, nameField, isConsignee } = config;
   const toast = useToast();
   const editing = Boolean(record);
+  // Dubai: TRN, emirate and P.O. Box in place of GST, PAN, state and PIN.
+  const branch = useBranch();
+  const uae = branch.isUae;
 
-  const blank = { [nameField]: '', ...COMMON, ...(isConsignee ? { contactNo: '', serviceTaxNo: '' } : {}) };
+  const blank = { [nameField]: '', ...COMMON, ...(uae ? { country: branch.country } : {}), ...(isConsignee ? { contactNo: '', serviceTaxNo: '' } : {}) };
   const [form, setForm] = useState(blank);
   const [portalPassword, setPortalPassword] = useState('');
   const [errors, setErrors] = useState([]);
@@ -58,7 +63,7 @@ export default function PartyFormDialog({ open, onClose, onSaved, api, record, c
     const data = { ...form };
     const errs = [];
     if (!String(data[nameField]).trim()) errs.push(`${label} Name is required`);
-    errs.push(...validateParty(data));
+    errs.push(...validateParty(data, { defaultCountry: branch.country || 'India', emirates: branch.emirates || [] }));
     if (!editing && portalPassword && portalPassword.length < 6) {
       errs.push('Portal password must be at least 6 characters');
     }
@@ -118,7 +123,7 @@ export default function PartyFormDialog({ open, onClose, onSaved, api, record, c
               <Input id="contactNo" value={form.contactNo} onChange={set('contactNo')} />
             </FormField>
           )}
-          <FormField label="Mobile No" htmlFor="mobileNo" hint="e.g. +91 98765 43210">
+          <FormField label="Mobile No" htmlFor="mobileNo" hint={uae ? 'e.g. +971 50 123 4567' : 'e.g. +91 98765 43210'}>
             <Input id="mobileNo" value={form.mobileNo} onChange={set('mobileNo')} />
           </FormField>
         </FormSection>
@@ -136,6 +141,27 @@ export default function PartyFormDialog({ open, onClose, onSaved, api, record, c
           <FormField label="City" htmlFor="city">
             <Input id="city" value={form.city} onChange={set('city')} />
           </FormField>
+          {uae ? (
+            <>
+              <FormField label="P.O. Box" htmlFor="poBox">
+                <Input id="poBox" value={form.poBox} onChange={set('poBox')} maxLength={12} className="uppercase" />
+              </FormField>
+              <FormField label="Country" htmlFor="country">
+                <Input id="country" value={form.country} onChange={set('country')} />
+              </FormField>
+              <FormField label="Emirate" htmlFor="emirate">
+                {isUae(form.country) ? (
+                  <Select id="emirate" value={form.emirate} onChange={set('emirate')}>
+                    <option value="">Select emirate…</option>
+                    {(branch.emirates || []).map((x) => <option key={x} value={x}>{x}</option>)}
+                  </Select>
+                ) : (
+                  <Input id="emirate" value={form.emirate} onChange={set('emirate')} placeholder="State / region" />
+                )}
+              </FormField>
+            </>
+          ) : (
+          <>
           <FormField label="Pincode" htmlFor="pincode">
             <Input id="pincode" value={form.pincode} onChange={set('pincode')} inputMode="numeric" maxLength={india ? 6 : 12} />
           </FormField>
@@ -155,9 +181,17 @@ export default function PartyFormDialog({ open, onClose, onSaved, api, record, c
           <FormField label="State Code" htmlFor="stateCode" hint={india ? 'Filled from the state (GST code)' : undefined}>
             <Input id="stateCode" value={form.stateCode} onChange={set('stateCode')} readOnly={india} className={india ? 'bg-muted' : ''} />
           </FormField>
+          </>
+          )}
         </FormSection>
 
         <FormSection title="Tax details">
+          {uae ? (
+            <FormField label="TRN (VAT Registration No)" htmlFor="trn" hint="15 digits">
+              <Input id="trn" value={form.trn} onChange={set('trn')} inputMode="numeric" maxLength={15} />
+            </FormField>
+          ) : (
+          <>
           <FormField label="PAN No" htmlFor="panNo" hint="e.g. ABCDE1234F">
             <Input id="panNo" value={form.panNo} onChange={set('panNo')} maxLength={10} className="uppercase" />
           </FormField>
@@ -168,6 +202,8 @@ export default function PartyFormDialog({ open, onClose, onSaved, api, record, c
             <FormField label="Service Tax No" htmlFor="serviceTaxNo">
               <Input id="serviceTaxNo" value={form.serviceTaxNo} onChange={set('serviceTaxNo')} className="uppercase" />
             </FormField>
+          )}
+          </>
           )}
         </FormSection>
 
