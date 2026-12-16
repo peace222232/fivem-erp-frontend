@@ -26,9 +26,9 @@ export const CRO_COMPANY = {
 /**
  * The letterhead for the branch being worked in: Mumbai prints CRO_COMPANY (FIVEM India); Dubai prints its own
  * company from the branch details (placeholders until the real details are given).
+ * Import BLs pass the exporting branch's company instead (null = Mumbai's FIVEM India).
  */
-export function letterheadCompany() {
-  const co = branchCompanyInfo();
+export function letterheadCompany(co = branchCompanyInfo()) {
   if (!co) return CRO_COMPANY;
   return {
     name: co.name,

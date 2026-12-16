@@ -160,7 +160,7 @@ function drawBl(doc, bl, logo) {
 
   doc.rect(RX, 104, RW, 100);
   if (logo) doc.addImage(logo, 'PNG', RX + 8, 114, 54, 54);
-  const company = letterheadCompany();
+  const company = LETTERHEAD;
   block(doc, company.name, RX + 70, 122, RW - 78, 9.5, 2, 'bold');
   block(doc, company.addressLines.join(' '), RX + 70, 146, RW - 78, 6.4, 7);
   doc.setFont('helvetica', 'bold');
@@ -279,7 +279,7 @@ function drawBl(doc, bl, logo) {
   doc.rect(sx, iy, R - sx, 56);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(7.5);
-  doc.text(BL_TEXT.signFor || `For ${letterheadCompany().name}`, sx + (R - sx) / 2, iy + 12, { align: 'center' });
+  doc.text(BL_TEXT.signFor || `For ${LETTERHEAD.name}`, sx + (R - sx) / 2, iy + 12, { align: 'center' });
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(7);
   doc.text(`${BL_TEXT.signLine}  ·  ${BL_TEXT.signAs}`, sx + (R - sx) / 2, iy + 50, { align: 'center' });
@@ -364,8 +364,15 @@ function drawSheet(doc, bl) {
   doc.text(kgs(totals.gross), at(9), y + 11);
 }
 
-/** Builds the BL PDF for one BL (as GET /api/bl/:id returns it). Returns the jsPDF document. */
-export async function buildBlPdf(bl) {
+/** The company printed at the top and in "For …": the branch being worked in, or the exporting branch for an import BL. */
+let LETTERHEAD = null;
+
+/**
+ * Builds the BL PDF for one BL (as GET /api/bl/:id returns it). Returns the jsPDF document.
+ * opts.company: the issuing branch's company (Import BLs); left out = the branch being worked in.
+ */
+export async function buildBlPdf(bl, opts = {}) {
+  LETTERHEAD = 'company' in opts ? letterheadCompany(opts.company) : letterheadCompany();
   const [{ jsPDF }, logo] = await Promise.all([import('jspdf'), loadLogo()]);
   const doc = new jsPDF({ unit: 'pt', format: 'a4', compress: true });
   doc.setProperties({ title: `Bill of Lading ${bl.blNo}` });

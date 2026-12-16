@@ -1,5 +1,5 @@
 import {
-  LayoutDashboard, Database, Users, UserCheck, Ship, BadgeIndianRupee, MapPin, Handshake, CalendarCheck, Container, FileText, Anchor, Warehouse, Boxes, PackageOpen, FileSpreadsheet, Receipt, IdCard, Split, ScrollText, ArrowDownToLine, Sailboat, Coins, ArrowLeftRight, ReceiptText, DatabaseBackup,
+  LayoutDashboard, Database, Users, UserCheck, Ship, BadgeIndianRupee, MapPin, Handshake, CalendarCheck, Container, FileText, Anchor, Warehouse, Boxes, PackageOpen, FileSpreadsheet, Receipt, IdCard, Split, ScrollText, ArrowDownToLine, Sailboat, Coins, ArrowLeftRight, ReceiptText, DatabaseBackup, PackageCheck,
 } from 'lucide-react';
 
 export const NAV = [
@@ -41,6 +41,13 @@ export const NAV = [
       { label: 'Split or Merge BL', to: '/bill-of-lading/split-merge', icon: Split },
       { label: 'Bill of Lading', to: '/bill-of-lading/bl', icon: ScrollText },
     ],
+  },
+  {
+    // Cargo arriving at this branch on other branches' BLs (view only for now).
+    label: 'Import',
+    base: '/import',
+    icon: PackageCheck,
+    children: [{ label: 'Bill of Lading', to: '/import/bl', icon: ScrollText }],
   },
   { label: 'Quotations', to: '/quotations', icon: FileSpreadsheet },
   {
