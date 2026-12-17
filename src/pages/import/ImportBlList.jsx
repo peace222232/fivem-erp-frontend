@@ -1,15 +1,16 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Anchor, Eye, FileText, Filter, Loader2, Printer, RotateCcw, Search, Ship, Tag } from 'lucide-react';
+import { Eye, FileText, Loader2, Printer, RotateCcw, Search } from 'lucide-react';
 import { Table, THead, TBody, TR, TH, TD } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { Input, Select } from '@/components/ui/input';
+import SearchSelect from '@/components/ui/search-select';
+import FormField from '@/components/master/FormField';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import EmptyState from '@/components/ui/empty-state';
 import { useToast } from '@/components/ui/toast';
 import PageHeader from '@/components/dashboard/PageHeader';
-import FilterSelect from '@/components/list/FilterSelect';
 import ListPagination from '@/components/list/ListPagination';
 import { useMasterList } from '@/hooks/useMasterList';
 import { useBranch } from '@/context/AuthContext';
@@ -19,8 +20,19 @@ import { fmtDate } from '@/lib/booking';
 import { BL_TYPES, BlTypeBadge, HoldBadge } from '@/lib/bl';
 import { arrivesAt, containerCount, downloadImportBlPdf, importBlPath } from '@/lib/importBl';
 
-const NO_FILTERS = { blType: '', vessel: '', pod: '' };
-const COLS = 14;
+// The search panel (like TransVision's B/L Search). Applied when Search is pressed.
+const NO_FILTERS = { from: '', to: '', vessel: '', blType: '', pod: '', by: 'all', match: 'like', value: '' };
+const SEARCH_BY = [
+  ['all', 'Any of these'],
+  ['blNo', 'BL No'],
+  ['shipper', 'Shipper'],
+  ['consignee', 'Consignee'],
+  ['containerNo', 'Container No'],
+  ['bookingNo', 'Booking No'],
+];
+const COLS = 17;
+/** Only the filled-in search fields, for the address. */
+const params = (f) => Object.fromEntries(Object.entries(f).filter(([k, v]) => v && !(k === 'by' && v === 'all') && !(k === 'match' && v === 'like')));
 
 /** A port as "NAME (CODE)", or a dash. */
 const portText = (p) => (p ? `${p.name}${p.code ? ` (${p.code})` : ''}` : '—');
@@ -42,11 +54,15 @@ export default function ImportBlList() {
   const toast = useToast();
   const showError = toast.error;
   const branch = useBranch();
-  const [filters, setFilters] = useState(NO_FILTERS);
+  const [filters, setFilters] = useState(NO_FILTERS); // applied
+  const [draft, setDraft] = useState(NO_FILTERS); // being typed
   const [options, setOptions] = useState({ vessels: [], pods: [] });
   const [printing, setPrinting] = useState('');
 
-  const api = useMemo(() => ({ list: (p) => http.get('/import/bl', { params: { ...p, ...filters } }).then((r) => r.data) }), [filters]);
+  const api = useMemo(
+    () => ({ list: (p) => http.get('/import/bl', { params: { ...p, ...(filters.value ? { search: undefined } : {}), ...params(filters) } }).then((r) => r.data) }),
+    [filters]
+  );
   const list = useMasterList(api);
   const { setPage } = list;
 
@@ -57,15 +73,21 @@ export default function ImportBlList() {
       .catch((err) => showError(apiError(err, 'Could not load the filter lists')));
   }, [showError]);
 
-  const setFilter = (k) => (v) => {
-    setFilters((f) => ({ ...f, [k]: v }));
+  const setDraftField = (k) => (e) => setDraft((f) => ({ ...f, [k]: e?.target ? e.target.value : e }));
+  const runSearch = (e) => {
+    e?.preventDefault();
+    if (draft.from && draft.to && draft.from > draft.to) return toast.error('From date cannot be after the To date');
+    setFilters(draft);
     setPage(1);
+    return undefined;
   };
   const resetFilters = () => {
+    setDraft(NO_FILTERS);
     setFilters(NO_FILTERS);
+    list.setSearch('');
     setPage(1);
   };
-  const hasFilters = JSON.stringify(filters) !== JSON.stringify(NO_FILTERS);
+  const hasFilters = Object.keys(params(filters)).length > 0;
 
   const print = async (bl) => {
     setPrinting(bl._id);
@@ -87,40 +109,68 @@ export default function ImportBlList() {
         description={`BLs made by other branches for cargo arriving at ${arrivesAt(branch)} (${branch.name}). View only.`}
       />
 
-      <div className="relative max-w-md">
-        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-        <Input
-          value={list.search}
-          onChange={(e) => list.setSearch(e.target.value)}
-          placeholder="Search BL No, shipper, consignee, container no…"
-          aria-label="Search"
-          className="h-10 bg-background/50 pl-9 transition-all focus:bg-background"
-        />
-      </div>
-
-      <div className="rounded-xl border border-border/60 bg-muted/40 p-3 shadow-sm">
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="hidden shrink-0 items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground sm:flex">
-            <Filter className="h-3.5 w-3.5" />
-            <span>Filters</span>
-          </div>
-          <div className="mx-1 hidden h-6 w-px shrink-0 bg-border/60 sm:block" />
-          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-            <FilterSelect icon={Tag} label="BL Type" allLabel="All BL Types" value={filters.blType} onChange={setFilter('blType')}
-              options={BL_TYPES.map((t) => ({ value: t.value, label: t.value }))} />
-            <FilterSelect icon={Ship} label="Vessel – Voyage" allLabel="All Vessels" value={filters.vessel} onChange={setFilter('vessel')}
-              options={options.vessels} className="sm:w-[200px]" />
-            <FilterSelect icon={Anchor} label="POD" allLabel="All PODs" value={filters.pod} onChange={setFilter('pod')}
-              options={options.pods} className="sm:w-[170px]" />
-            {hasFilters && (
-              <Button variant="ghost" size="sm" onClick={resetFilters} className="h-8 shrink-0 gap-1.5 px-2 text-xs font-medium text-muted-foreground hover:text-foreground">
-                <RotateCcw className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Reset</span>
+      <form onSubmit={runSearch} className="rounded-xl border border-border/60 bg-muted/40 p-4 shadow-sm">
+        <div className="mb-3 flex items-center gap-2 text-sm font-semibold">
+          <Search className="h-4 w-4 text-primary" /> BL Search
+        </div>
+        <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5">
+          <FormField label="From (BL Date)" htmlFor="ibFrom">
+            <Input id="ibFrom" type="date" value={draft.from} onChange={setDraftField('from')} />
+          </FormField>
+          <FormField label="To" htmlFor="ibTo">
+            <Input id="ibTo" type="date" value={draft.to} onChange={setDraftField('to')} />
+          </FormField>
+          <FormField label="Vessel – Voyage" htmlFor="ibVessel" className="sm:col-span-2 lg:col-span-1">
+            <SearchSelect id="ibVessel" value={draft.vessel} onChange={setDraftField('vessel')} options={options.vessels}
+              placeholder="All vessels" emptyText="No import BLs yet" />
+          </FormField>
+          <FormField label="BL Type" htmlFor="ibType">
+            <Select id="ibType" value={draft.blType} onChange={setDraftField('blType')}>
+              <option value="">All BL Types</option>
+              {BL_TYPES.map((t) => (
+                <option key={t.value} value={t.value}>{t.value}</option>
+              ))}
+            </Select>
+          </FormField>
+          <FormField label="POD" htmlFor="ibPod">
+            <Select id="ibPod" value={draft.pod} onChange={setDraftField('pod')}>
+              <option value="">All PODs</option>
+              {options.pods.map((p) => (
+                <option key={p.value} value={p.value}>{p.label} ({p.hint})</option>
+              ))}
+            </Select>
+          </FormField>
+          <FormField label="Search by" htmlFor="ibBy">
+            <Select id="ibBy" value={draft.by} onChange={setDraftField('by')}>
+              {SEARCH_BY.map(([v, l]) => (
+                <option key={v} value={v}>{l}</option>
+              ))}
+            </Select>
+          </FormField>
+          <FormField label="Criteria" htmlFor="ibMatch">
+            <Select id="ibMatch" value={draft.match} onChange={setDraftField('match')}>
+              <option value="like">Like (contains)</option>
+              <option value="equal">Equal To</option>
+            </Select>
+          </FormField>
+          <FormField label="Value" htmlFor="ibValue" className="sm:col-span-2 lg:col-span-1">
+            <Input id="ibValue" value={draft.value} onChange={setDraftField('value')} placeholder="e.g. BL No, container no…" />
+          </FormField>
+          <div className="flex gap-2 lg:col-span-2 xl:col-span-2">
+            <Button type="submit">
+              <Search className="h-4 w-4" /> Search
+            </Button>
+            {(hasFilters || list.search || JSON.stringify(draft) !== JSON.stringify(NO_FILTERS)) && (
+              <Button type="button" variant="outline" onClick={resetFilters}>
+                <RotateCcw className="h-4 w-4" /> Clear
               </Button>
             )}
           </div>
         </div>
-      </div>
+        {list.search && !filters.value && (
+          <p className="mt-2 text-xs text-muted-foreground">Showing results for "{list.search}" from the top search. Press Clear to see all.</p>
+        )}
+      </form>
 
       <div className="relative flex flex-col overflow-hidden rounded-2xl border border-border/60 bg-card shadow-sm">
         {list.error && <div className="border-b border-error/30 bg-error/10 px-4 py-2 text-sm text-error">{list.error}</div>}
@@ -140,6 +190,9 @@ export default function ImportBlList() {
                 <TH className="min-w-[140px]">POD</TH>
                 <TH className="whitespace-nowrap">Vessel – Voyage</TH>
                 <TH className="whitespace-nowrap">Sailed On</TH>
+                <TH className="whitespace-nowrap">CAN Date</TH>
+                <TH className="whitespace-nowrap">Arrival Date</TH>
+                <TH className="whitespace-nowrap">IGM No</TH>
                 <TH className="whitespace-nowrap">Containers</TH>
                 <TH className="whitespace-nowrap">Release / Hold</TH>
               </tr>
@@ -180,6 +233,9 @@ export default function ImportBlList() {
                     <TD>{portText(bl.pod)}</TD>
                     <TD className="whitespace-nowrap">{bl.vesselVoyage || '—'}</TD>
                     <TD className="whitespace-nowrap">{bl.sailDate ? fmtDate(bl.sailDate) : <span className="text-muted-foreground">Not sailed</span>}</TD>
+                    <TD className="whitespace-nowrap">{bl.canDate ? fmtDate(bl.canDate) : <span className="text-muted-foreground">—</span>}</TD>
+                    <TD className="whitespace-nowrap">{bl.arrivalDate ? fmtDate(bl.arrivalDate) : <span className="text-muted-foreground">—</span>}</TD>
+                    <TD className="whitespace-nowrap font-mono">{bl.igmNo || <span className="text-muted-foreground">—</span>}</TD>
                     <TD className="whitespace-nowrap">{containerCount(bl.containers)}</TD>
                     <TD><HoldBadge hold={bl.holdStatus} always /></TD>
                   </TR>

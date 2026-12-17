@@ -1,5 +1,5 @@
 import {
-  LayoutDashboard, Database, Users, UserCheck, Ship, BadgeIndianRupee, MapPin, Handshake, CalendarCheck, Container, FileText, Anchor, Warehouse, Boxes, PackageOpen, FileSpreadsheet, Receipt, IdCard, Split, ScrollText, ArrowDownToLine, Sailboat, Coins, ArrowLeftRight, ReceiptText, DatabaseBackup, PackageCheck,
+  LayoutDashboard, Database, Users, UserCheck, Ship, BadgeIndianRupee, MapPin, Handshake, CalendarCheck, Container, FileText, Anchor, Warehouse, Boxes, PackageOpen, FileSpreadsheet, Receipt, IdCard, Split, ScrollText, ArrowDownToLine, Sailboat, Coins, ArrowLeftRight, ReceiptText, DatabaseBackup, PackageCheck, BellRing, ShipWheel,
 } from 'lucide-react';
 
 export const NAV = [
@@ -43,11 +43,15 @@ export const NAV = [
     ],
   },
   {
-    // Cargo arriving at this branch on other branches' BLs (view only for now).
+    // Cargo arriving at this branch on other branches' BLs.
     label: 'Import',
     base: '/import',
     icon: PackageCheck,
-    children: [{ label: 'Bill of Lading', to: '/import/bl', icon: ScrollText }],
+    children: [
+      { label: 'Bill of Lading', to: '/import/bl', icon: ScrollText },
+      { label: 'Cargo Arrival Notice', to: '/import/cargo-arrival-notice', icon: BellRing },
+      { label: 'Vessel Arrived', to: '/import/vessel-arrived', icon: ShipWheel },
+    ],
   },
   { label: 'Quotations', to: '/quotations', icon: FileSpreadsheet },
   {
