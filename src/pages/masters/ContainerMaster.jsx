@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Box, Boxes, Loader2 } from 'lucide-react';
+import { Box, Boxes, History, Loader2 } from 'lucide-react';
 import { Table, THead, TBody, TR, TH, TD } from '@/components/ui/table';
 import { Dialog, ConfirmDialog } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -165,6 +165,65 @@ function ContainerForm({ open, onClose, onSaved, api, record, depotOptions }) {
   );
 }
 
+/** Every move of one container, in Mumbai and Dubai (both branches keep one history). */
+function HistoryDialog({ containerNo, onClose }) {
+  const [state, setState] = useState({ loading: true, data: null, error: '' });
+  useEffect(() => {
+    if (!containerNo) return undefined;
+    let alive = true;
+    setState({ loading: true, data: null, error: '' });
+    http
+      .get(`/containers/history/${encodeURIComponent(containerNo)}`)
+      .then((r) => alive && setState({ loading: false, data: r.data, error: '' }))
+      .catch((err) => alive && setState({ loading: false, data: null, error: apiError(err, 'Could not load the history') }));
+    return () => {
+      alive = false;
+    };
+  }, [containerNo]);
+  const d = state.data;
+  return (
+    <Dialog
+      open={Boolean(containerNo)}
+      onClose={onClose}
+      title={`History of ${containerNo || ''}`}
+      description={d ? `${d.size}' ${d.containerType} · every move in Mumbai and Dubai, oldest first` : undefined}
+      className="max-w-4xl"
+      footer={<Button variant="outline" onClick={onClose}>Close</Button>}
+    >
+      {state.loading && (
+        <p className="flex items-center gap-2 py-6 text-sm text-muted-foreground">
+          <Loader2 className="h-4 w-4 animate-spin" /> Loading…
+        </p>
+      )}
+      {state.error && <p className="py-4 text-sm text-red-600">{state.error}</p>}
+      {d && (
+        <Table>
+          <THead>
+            <tr>
+              <TH>Date</TH>
+              <TH>Branch</TH>
+              <TH>Event</TH>
+              <TH>Details</TH>
+              <TH>By</TH>
+            </tr>
+          </THead>
+          <TBody>
+            {d.events.map((e, i) => (
+              <TR key={i}>
+                <TD className="whitespace-nowrap">{fmtDate(e.date)}</TD>
+                <TD>{e.branchName}</TD>
+                <TD className="font-medium">{e.event}</TD>
+                <TD className="min-w-[16rem] whitespace-normal">{e.detail}</TD>
+                <TD className="text-xs">{e.by || '—'}</TD>
+              </TR>
+            ))}
+          </TBody>
+        </Table>
+      )}
+    </Dialog>
+  );
+}
+
 export default function ContainerMaster() {
   const { isAdmin } = useAuth();
   const toast = useToast();
@@ -181,6 +240,7 @@ export default function ContainerMaster() {
   const [editing, setEditing] = useState(null);
   const [toDelete, setToDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
+  const [historyOf, setHistoryOf] = useState('');
 
   const showError = toast.error;
   useEffect(() => {
@@ -215,7 +275,8 @@ export default function ContainerMaster() {
 
   const counts = list.counts || { available: 0, depotOut: 0, portIn: 0, sailed: 0 };
   const filtered = Object.values(filters).some(Boolean);
-  const cols = isAdmin ? 9 : 8;
+  const cols = isAdmin ? 10 : 9;
+  const elsewhere = list.elsewhere || [];
 
   return (
     <>
@@ -277,6 +338,22 @@ export default function ContainerMaster() {
             <Badge variant="default" dot>{counts.sailed || 0} sailed</Badge>
           </div>
         </div>
+        {/* The same number at the other branch: view only. */}
+        {elsewhere.map((e) => (
+          <div
+            key={`${e.branch}-${e.containerNo}`}
+            className="flex items-center gap-2 border-b bg-amber-50/70 px-4 py-2 text-sm dark:bg-amber-500/10"
+          >
+            <span className="flex-1">
+              <span className="font-mono font-semibold">{e.containerNo}</span> ({e.size}' {e.containerType}) is in{' '}
+              <span className="font-semibold">{e.branchName}</span>
+              {e.depot ? ` – ${e.depot}` : ''} ({e.stage}). Only {e.branchName} can work with it.
+            </span>
+            <Button variant="ghost" size="icon" title="History" aria-label={`History of ${e.containerNo}`} onClick={() => setHistoryOf(e.containerNo)}>
+              <History className="h-4 w-4" />
+            </Button>
+          </div>
+        ))}
         <Table>
           <THead>
             <tr>
@@ -289,6 +366,7 @@ export default function ContainerMaster() {
               <TH>Purchase Date</TH>
               <TH>In Date</TH>
               <TH>Status</TH>
+              <TH className="w-20">History</TH>
             </tr>
           </THead>
           <TBody>
@@ -324,9 +402,14 @@ export default function ContainerMaster() {
                     stockBadge(c)
                   )}
                 </TD>
+                <TD>
+                  <Button variant="ghost" size="icon" title="History" aria-label={`History of ${c.containerNo}`} onClick={() => setHistoryOf(c.containerNo)}>
+                    <History className="h-4 w-4" />
+                  </Button>
+                </TD>
               </TR>
             ))}
-            {!list.loading && list.data.length === 0 && (
+            {!list.loading && list.data.length === 0 && elsewhere.length === 0 && (
               <tr>
                 <td colSpan={cols} className="p-0">
                   <EmptyState icon={Boxes}>
@@ -354,6 +437,8 @@ export default function ContainerMaster() {
           list.reload();
         }}
       />
+
+      <HistoryDialog containerNo={historyOf} onClose={() => setHistoryOf('')} />
 
       <ConfirmDialog
         open={Boolean(toDelete)}
