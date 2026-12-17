@@ -60,8 +60,15 @@ function fit(doc, s, x, y, w, size, style = 'normal', opts) {
   doc.text(t, x, y, opts);
 }
 
-/** "LABEL: value" with the label in bold. */
+/** "LABEL: value" with the label in bold. A value too wide is first set a little smaller (down to 6 pt), then cut. */
 function pair(doc, labelText, value, x, y, w, size = 7.6) {
+  const need = (sz) => {
+    font(doc, sz, 'bold');
+    const l = doc.getTextWidth(labelText) + 3;
+    font(doc, sz, 'normal');
+    return l + doc.getTextWidth(String(value ?? ''));
+  };
+  while (size > 6 && need(size) > w) size = Math.round((size - 0.2) * 10) / 10;
   font(doc, size, 'bold');
   doc.text(labelText, x, y);
   const lw = doc.getTextWidth(labelText) + 3;
@@ -374,7 +381,7 @@ function drawInvoice(doc, inv, logo, branch) {
   doc.setLineWidth(LINE_W);
   let y = letterhead(doc, logo, company);
   font(doc, 18, 'bold');
-  doc.text('Tax Invoice', (L + R) / 2, y + 16, { align: 'center' });
+  doc.text(inv.docTitle || 'Tax Invoice', (L + R) / 2, y + 16, { align: 'center' });
   y = headerBox(doc, inv, y + 24);
   y = partiesBox(doc, inv, y);
   font(doc, 7.6);
@@ -432,14 +439,14 @@ function drawInvoice(doc, inv, logo, branch) {
 export async function buildInvoicePdf(inv, branch) {
   const [{ jsPDF }, logo] = await Promise.all([import('jspdf'), loadLogo()]);
   const doc = new jsPDF({ unit: 'pt', format: 'a4', compress: true });
-  doc.setProperties({ title: `Tax Invoice ${inv.invAct}` });
+  doc.setProperties({ title: `${inv.docTitle || 'Tax Invoice'} ${inv.invAct}` });
   drawInvoice(doc, inv, logo, branch);
   return doc;
 }
 
-/** Downloads the invoice PDF; the server refuses until the invoice is approved (Checker Y). */
-export async function downloadInvoicePdf(id, branch) {
-  const { data } = await http.get(`/export-invoices/${id}/print`);
+/** Downloads the invoice PDF; the server refuses until the invoice is approved (Checker Y). api: export or import invoices. */
+export async function downloadInvoicePdf(id, branch, api = '/export-invoices') {
+  const { data } = await http.get(`${api}/${id}/print`);
   const doc = await buildInvoicePdf(data.invoice, branch);
   doc.save(`${data.invoice.invAct} Invoice.pdf`);
 }

@@ -58,7 +58,10 @@ export const NAV = [
     label: 'Bill Process',
     base: '/bill-process',
     icon: Receipt,
-    children: [{ label: 'Export Invoice', to: '/bill-process/export-invoice', icon: ReceiptText }],
+    children: [
+      { label: 'Export Invoice', to: '/bill-process/export-invoice', icon: ReceiptText },
+      { label: 'Import Invoice', to: '/bill-process/import-invoice', icon: ReceiptText },
+    ],
   },
   // roles: only these roles see the item.
   { label: 'Employees', to: '/employees', icon: IdCard, roles: ['Admin'] },

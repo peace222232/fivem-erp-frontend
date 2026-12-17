@@ -48,7 +48,7 @@ const emptyPayment = (left, exRate, currency = 'INR') => ({
  * TransVision's payment window. Anyone enters payments ("Waiting for check"); Accounts or Admin tick them and
  * Approve, and only approved payments reduce the balance. Credit Status is set by Accounts or Admin.
  */
-export default function PaymentDialog({ inv, open, onClose, onChanged }) {
+export default function PaymentDialog({ inv, open, onClose, onChanged, api = '/export-invoices' }) {
   const toast = useToast();
   const { user, isAdmin, canAccounts } = useAuth();
   // Mumbai: INR / USD with TDS. Dubai: AED / USD, no TDS.
@@ -73,7 +73,7 @@ export default function PaymentDialog({ inv, open, onClose, onChanged }) {
 
   useEffect(() => {
     if (!open) return;
-    http.get('/export-invoices/payment-options').then((r) => setOptions(r.data)).catch(() => {});
+    http.get(`${api}/payment-options`).then((r) => setOptions(r.data)).catch(() => {});
     setCredit({ credit: inv.credit, creditDate: toInputDate(inv.creditDate) || '' });
     setRemarks(inv.remarks || '');
     setPay(emptyPayment(left, inv.exRate, cur));
@@ -128,22 +128,22 @@ export default function PaymentDialog({ inv, open, onClose, onChanged }) {
     run('insert', async () => {
       if (inInr <= 0) throw new Error(vat ? 'Enter the Payment Amount' : 'Enter the Payment Amount or the TDS Amount');
       if (inInr > left) throw new Error(`Payment${vat ? '' : ' + TDS'} (${sym(inInr)}) is more than what is left to pay: ${sym(left)}`);
-      done(await http.post(`/export-invoices/${inv._id}/payments`, pay).then((r) => r.data));
+      done(await http.post(`${api}/${inv._id}/payments`, pay).then((r) => r.data));
     });
   };
   const approve = () => run('approve', async () => {
-    done(await http.post(`/export-invoices/${inv._id}/payments/approve`, { ids: [...ticked] }).then((r) => r.data), true);
+    done(await http.post(`${api}/${inv._id}/payments/approve`, { ids: [...ticked] }).then((r) => r.data), true);
   });
   const remove = () => run('delete', async () => {
-    done(await http.post(`/export-invoices/${inv._id}/payments/delete`, { ids: [...ticked] }).then((r) => r.data), true);
+    done(await http.post(`${api}/${inv._id}/payments/delete`, { ids: [...ticked] }).then((r) => r.data), true);
     setConfirmDelete(false);
   });
   const saveCredit = () => run('credit', async () => {
     if (credit.credit === 'CREDIT' && !credit.creditDate) throw new Error('Enter the Credit Date (when payment is due)');
-    done(await http.put(`/export-invoices/${inv._id}/credit`, credit).then((r) => r.data), true);
+    done(await http.put(`${api}/${inv._id}/credit`, credit).then((r) => r.data), true);
   });
   const saveRemarks = () => run('remarks', async () => {
-    const data = await http.put(`/export-invoices/${inv._id}`, { remarks }).then((r) => r.data);
+    const data = await http.put(`${api}/${inv._id}`, { remarks }).then((r) => r.data);
     done({ ...data, message: 'Remarks saved' }, true);
   });
   const tick = (id) => setTicked((s) => {

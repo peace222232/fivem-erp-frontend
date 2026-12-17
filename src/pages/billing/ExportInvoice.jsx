@@ -36,7 +36,7 @@ export const CheckerBadge = ({ inv }) =>
 
 /* ---------- the Edit window for one charge line ---------- */
 
-function LineDialog({ row, inv, onClose, onSaved }) {
+function LineDialog({ row, inv, onClose, onSaved, api = '/export-invoices', partyWord }) {
   const toast = useToast();
   // Dubai invoices (gstType VAT): one VAT % typed per line (5 or 0), amounts in AED, no SAC / CGST / SGST.
   const { cur } = useBranch();
@@ -104,7 +104,7 @@ function LineDialog({ row, inv, onClose, onSaved }) {
         gstPercent: f.gstPercent,
         gstAmount: gstTyped && f.gstAmount.trim() !== '' ? f.gstAmount : '',
       };
-      const data = await http.put(`/export-invoices/${inv._id}/lines`, body).then((r) => r.data);
+      const data = await http.put(`${api}/${inv._id}/lines`, body).then((r) => r.data);
       toast.success(removing ? `${row.charge.description} removed from the invoice` : `${row.charge.description} saved`);
       onSaved(data);
     } catch (err) {
@@ -145,12 +145,12 @@ function LineDialog({ row, inv, onClose, onSaved }) {
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {vat ? (
             <>
-              {ro('Client TRN', inv.partyGstin || '—')}
+              {ro(`${partyWord || 'Client'} TRN`, inv.partyGstin || '—')}
               {ro('Emirate', inv.partyState || '—')}
             </>
           ) : (
             <>
-              {ro('Shipper State Code', inv.partyStateCode || '—')}
+              {ro(`${partyWord || 'Shipper'} State Code`, inv.partyStateCode || '—')}
               {ro('Branch State Code', INVOICE_COMPANY.stateCode)}
             </>
           )}
@@ -217,7 +217,11 @@ function LineDialog({ row, inv, onClose, onSaved }) {
 
 /* ---------- one invoice: charges, containers, approve, print ---------- */
 
-function InvoicePanel({ id, onChanged, onDeleted }) {
+/**
+ * One invoice. The import invoice (pages/billing/ImportInvoice.jsx) uses it too: api = its server address,
+ * partyWord = 'Consignee', partySlot(inv, changed) = the party chooser shown above the charges.
+ */
+export function InvoicePanel({ id, onChanged, onDeleted, api = '/export-invoices', partyWord, partySlot }) {
   const toast = useToast();
   const { isAdmin, canAccounts } = useAuth();
   const branch = useBranch();
@@ -234,13 +238,13 @@ function InvoicePanel({ id, onChanged, onDeleted }) {
   const load = useCallback(async () => {
     setError('');
     try {
-      const data = await http.get(`/export-invoices/${id}`).then((r) => r.data);
+      const data = await http.get(`${api}/${id}`).then((r) => r.data);
       setView(data);
       setRemarks(data.invoice.remarks || '');
     } catch (err) {
       setError(apiError(err, 'Could not load the invoice'));
     }
-  }, [id]);
+  }, [id, api]);
 
   useEffect(() => {
     setView(null);
@@ -317,7 +321,7 @@ function InvoicePanel({ id, onChanged, onDeleted }) {
           {canAccounts && !inv.checked && (
             <Button
               onClick={() => act('approve', async () => {
-                const data = await http.post(`/export-invoices/${inv._id}/approve`).then((r) => r.data);
+                const data = await http.post(`${api}/${inv._id}/approve`).then((r) => r.data);
                 changed(data, data.message);
               })}
               disabled={Boolean(busy) || !inv.lines.length}
@@ -338,7 +342,7 @@ function InvoicePanel({ id, onChanged, onDeleted }) {
             variant="outline"
             disabled={!inv.checked || Boolean(busy)}
             title={inv.checked ? 'Download the invoice PDF' : 'Accounts must approve it first (Checker Y)'}
-            onClick={() => act('print', () => downloadInvoicePdf(inv._id, branch))}
+            onClick={() => act('print', () => downloadInvoicePdf(inv._id, branch, api))}
           >
             {busy === 'print' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Printer className="h-4 w-4" />} Print
           </Button>
@@ -347,7 +351,7 @@ function InvoicePanel({ id, onChanged, onDeleted }) {
             disabled={Boolean(busy) || paidLock}
             title={paidLock ? 'Locked: this invoice has payments' : 'Copy the party, route and containers from the BL again'}
             onClick={() => act('refresh', async () => {
-              const data = await http.post(`/export-invoices/${inv._id}/refresh`).then((r) => r.data);
+              const data = await http.post(`${api}/${inv._id}/refresh`).then((r) => r.data);
               changed(data, data.message);
             })}
           >
@@ -384,6 +388,8 @@ function InvoicePanel({ id, onChanged, onDeleted }) {
         </Info>
       </div>
 
+      {partySlot?.(inv, changed, Boolean(busy) || paidLock)}
+
       {view.warnings.map((w) => (
         <p key={w} className="flex items-start gap-2 rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-800 dark:text-amber-300">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /> {w}
@@ -406,7 +412,7 @@ function InvoicePanel({ id, onChanged, onDeleted }) {
           variant="outline"
           disabled={remarks === (inv.remarks || '') || Boolean(busy)}
           onClick={() => act('remarks', async () => {
-            const data = await http.put(`/export-invoices/${inv._id}`, { remarks }).then((r) => r.data);
+            const data = await http.put(`${api}/${inv._id}`, { remarks }).then((r) => r.data);
             changed(data, 'Remarks saved');
           })}
         >
@@ -541,6 +547,8 @@ function InvoicePanel({ id, onChanged, onDeleted }) {
       </div>
 
       <LineDialog
+        api={api}
+        partyWord={partyWord}
         row={editRow}
         inv={inv}
         onClose={() => setEditRow(null)}
@@ -550,7 +558,7 @@ function InvoicePanel({ id, onChanged, onDeleted }) {
         }}
       />
 
-      <PaymentDialog inv={inv} open={payOpen} onClose={() => setPayOpen(false)} onChanged={(data) => changed(data)} />
+      <PaymentDialog api={api} inv={inv} open={payOpen} onClose={() => setPayOpen(false)} onChanged={(data) => changed(data)} />
 
       <ConfirmDialog
         open={confirmDelete}
@@ -559,7 +567,7 @@ function InvoicePanel({ id, onChanged, onDeleted }) {
         title="Delete invoice?"
         message={`Invoice ${inv.invAct} for BL ${inv.blNo} will be deleted. Its number is not used again. This cannot be undone.`}
         onConfirm={() => act('delete', async () => {
-          const data = await http.delete(`/export-invoices/${inv._id}`).then((r) => r.data);
+          const data = await http.delete(`${api}/${inv._id}`).then((r) => r.data);
           toast.success(data.message);
           setConfirmDelete(false);
           onDeleted();
@@ -569,7 +577,7 @@ function InvoicePanel({ id, onChanged, onDeleted }) {
   );
 }
 
-const Info = ({ label, children }) => (
+export const Info = ({ label, children }) => (
   <div className="min-w-0">
     <div className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</div>
     <div className="truncate text-sm font-medium text-foreground">{children}</div>

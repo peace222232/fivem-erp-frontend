@@ -29,6 +29,7 @@ import SplitMergeBl from './pages/bl/SplitMergeBl';
 import BlSearch from './pages/bl/BlSearch';
 import BlForm from './pages/bl/BlForm';
 import ExportInvoice from './pages/billing/ExportInvoice';
+import ImportInvoice from './pages/billing/ImportInvoice';
 import ImportBlList from './pages/import/ImportBlList';
 import ImportBlView from './pages/import/ImportBlView';
 import CargoArrivalNotice from './pages/import/CargoArrivalNotice';
@@ -78,6 +79,7 @@ export default function App() {
           <Route path="/bill-of-lading/bl/:id" element={<BlForm />} />
           <Route path="/quotations" element={<ComingSoon title="Quotations" />} />
           <Route path="/bill-process/export-invoice" element={<ExportInvoice />} />
+          <Route path="/bill-process/import-invoice" element={<ImportInvoice />} />
           <Route path="/import" element={<Navigate to="/import/bl" replace />} />
           <Route path="/import/bl" element={<ImportBlList />} />
           <Route path="/import/bl/:from/:id" element={<ImportBlView />} />
