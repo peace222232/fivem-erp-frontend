@@ -217,15 +217,20 @@ export default function AgentMaster() {
         icon={Handshake}
         list={list}
         searchPlaceholder="Search agent, or a port it covers…"
-        onAdd={() => {
-          setEditing(null);
-          setFormOpen(true);
-        }}
+        // One Agent Master for Mumbai and Dubai: only Admin adds, changes or deletes agents.
+        onAdd={
+          isAdmin
+            ? () => {
+                setEditing(null);
+                setFormOpen(true);
+              }
+            : undefined
+        }
       >
         <Table>
           <THead>
             <tr>
-              <TH className="w-32">Actions</TH>
+              {isAdmin && <TH className="w-32">Actions</TH>}
               <TH>Agent Code</TH>
               <TH>Agent Name</TH>
               <TH>Ports / ICDs covered</TH>
@@ -234,15 +239,17 @@ export default function AgentMaster() {
           <TBody>
             {list.data.map((a) => (
               <TR key={a._id}>
-                <TD>
-                  <RowActions
-                    onEdit={() => {
-                      setEditing(a);
-                      setFormOpen(true);
-                    }}
-                    onDelete={isAdmin ? () => setToDelete(a) : undefined}
-                  />
-                </TD>
+                {isAdmin && (
+                  <TD>
+                    <RowActions
+                      onEdit={() => {
+                        setEditing(a);
+                        setFormOpen(true);
+                      }}
+                      onDelete={() => setToDelete(a)}
+                    />
+                  </TD>
+                )}
                 <TD className="font-mono">{a.agentCode}</TD>
                 <TD className="font-medium">{a.agentName}</TD>
                 <TD>
@@ -266,7 +273,7 @@ export default function AgentMaster() {
             ))}
             {!list.loading && list.data.length === 0 && (
               <tr>
-                <td colSpan={4} className="p-0">
+                <td colSpan={isAdmin ? 4 : 3} className="p-0">
                   <EmptyState icon={Handshake}>
                   {list.search ? 'No agent matches your search.' : 'No agents yet. Click Add New to create one.'}
                   </EmptyState>
