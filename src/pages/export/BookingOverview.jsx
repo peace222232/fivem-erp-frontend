@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   Anchor, ArrowLeft, BadgeIndianRupee, Boxes, CalendarCheck, CalendarClock, FilePlus2, FileText, History, Info, Loader2, MapPin,
-  PackageOpen, Pencil, ScrollText, Ship, UserRound, ArrowDownToLine, Sailboat, Check, X, Clock,
+  PackageOpen, Pencil, ScrollText, Ship, UserRound, ArrowDownToLine, Sailboat, Eye,
 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import PageHeader from '@/components/dashboard/PageHeader';
@@ -13,6 +13,8 @@ import { Button } from '@/components/ui/button';
 import { StatusPill } from '@/components/ui/badge';
 import EmptyState from '@/components/ui/empty-state';
 import ContainerBlocks from '@/components/ContainerBlocks';
+import StepTrack, { stepSummary } from '@/components/StepTrack';
+import ImportSteps from '@/components/ImportSteps';
 import { useToast } from '@/components/ui/toast';
 import http from '@/api/http';
 import { apiError, cn } from '@/lib/utils';
@@ -85,12 +87,6 @@ function stepLink(key, b) {
   }[key];
 }
 
-const STEP_LOOK = {
-  done: { dot: 'bg-emerald-600 text-white ring-emerald-100 dark:ring-emerald-900/40', icon: Check, text: 'text-emerald-700', line: 'bg-emerald-500' },
-  pending: { dot: 'bg-red-600 text-white ring-red-100 dark:ring-red-900/40', icon: X, text: 'text-red-700', line: 'bg-red-200 dark:bg-red-900/50' },
-  credit: { dot: 'bg-amber-500 text-white ring-amber-100 dark:ring-amber-900/40', icon: Clock, text: 'text-amber-700', line: 'bg-amber-300' },
-};
-
 /**
  * Booking 360's step bar: Booked → DO (CRO) issued → Containers out → Draft BL Prepared → Container Port In →
  * Vessel Sailed → Invoice approved → Invoice Paid → Final BL issued. Green ✔ done, red ✗ pending, amber = CREDIT.
@@ -98,14 +94,18 @@ const STEP_LOOK = {
  */
 function StepBar({ booking: b, onCro }) {
   const navigate = useNavigate();
-  const done = b.steps.filter((s) => s.state === 'done').length;
-  const next = b.steps.find((s) => s.state !== 'done');
+  const { done, total, next } = stepSummary(b.steps);
+  const linkFor = (s) => {
+    if (s.key === 'cro') return s.state === 'done' ? null : { go: onCro, tip: 'Download the CRO PDF' };
+    const to = stepLink(s.key, b);
+    return to ? { go: () => navigate(to), tip: `Open ${s.label}` } : null;
+  };
   return (
     <Card className="p-4 sm:p-5">
       <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-sm font-semibold text-brand-900">Shipment progress</h2>
         <span className="text-xs text-muted-foreground">
-          {done} of {b.steps.length} done
+          {done} of {total} done
           {next ? <> · next: <span className="font-medium text-foreground">{next.label}</span></> : ' · complete'}
         </span>
       </div>
@@ -114,46 +114,44 @@ function StepBar({ booking: b, onCro }) {
           This booking is Cancelled.
         </p>
       )}
-      <ol className="flex overflow-x-auto pb-1">
-        {b.steps.map((s, i) => {
-          const look = STEP_LOOK[s.state] || STEP_LOOK.pending;
-          const Icon = look.icon;
-          const to = stepLink(s.key, b);
-          const go = s.key === 'cro' ? (s.state === 'done' ? null : onCro) : to ? () => navigate(to) : null;
-          const tip = s.key === 'cro' ? (s.state === 'done' ? undefined : 'Download the CRO PDF') : to ? `Open ${s.label}` : undefined;
-          const prev = i > 0 ? STEP_LOOK[b.steps[i - 1].state] || STEP_LOOK.pending : null;
-          return (
-            <li key={s.key} className="relative flex min-w-[5.75rem] flex-1 flex-col items-center text-center">
-              {prev && <span className={cn('absolute right-1/2 top-4 h-0.5 w-full -translate-y-1/2', prev.line)} aria-hidden="true" />}
-              <button
-                type="button"
-                onClick={go || undefined}
-                disabled={!go}
-                title={tip}
-                aria-label={`${s.label}: ${s.state === 'done' ? 'done' : s.state === 'credit' ? 'on credit' : 'pending'}${s.note ? `, ${s.note}` : ''}`}
-                className="group relative z-10 flex flex-col items-center rounded-md px-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default"
-              >
-                <span className={cn('flex h-8 w-8 items-center justify-center rounded-full ring-4 transition-transform', look.dot, go && 'group-hover:scale-110')}>
-                  <Icon className="h-4 w-4" strokeWidth={3} />
-                </span>
-                <span className={cn('mt-2 text-xs font-semibold leading-tight', look.text, go && 'group-hover:underline')}>{s.label}</span>
-              </button>
-              <span className="mt-1 px-1 text-[11px] leading-snug text-muted-foreground">
-                {s.state === 'done' ? (
-                  <>
-                    {s.date ? fmtDate(s.date) : s.note}
-                    {s.by && <span className="block truncate">{s.by}</span>}
-                  </>
-                ) : (
-                  s.note
-                )}
-              </span>
-            </li>
-          );
-        })}
-      </ol>
+      <StepTrack steps={b.steps} linkFor={linkFor} />
     </Card>
   );
+}
+
+/**
+ * Where the booking's BLs are at the branch they go to: that branch's import step bar for each BL, view only
+ * (its screens belong to that branch).
+ */
+function ImportProgress({ list }) {
+  const byBranch = new Map();
+  for (const p of list) {
+    if (!byBranch.has(p.to.code)) byBranch.set(p.to.code, { to: p.to, items: [] });
+    byBranch.get(p.to.code).items.push(p);
+  }
+  return [...byBranch.values()].map(({ to, items }) => (
+    <Card key={to.code} className="p-4 sm:p-5">
+      <div className="mb-4">
+        <h2 className="text-base font-semibold text-brand-900">At {to.name} (import)</h2>
+        <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
+          <Eye className="h-3.5 w-3.5" /> View only. {to.name}'s import records for this booking's BL{items.length === 1 ? '' : 's'}.
+        </p>
+      </div>
+      <div className="divide-y divide-border">
+        {items.map((p) => (
+          <div key={p.ref} className="py-4 first:pt-0 last:pb-0">
+            {p.error ? (
+              <p className="text-sm text-muted-foreground">
+                BL <span className="font-mono">{p.blNo}</span>: {p.error}
+              </p>
+            ) : (
+              <ImportSteps progress={p} title={<>BL <span className="font-mono">{p.blNo}</span></>} />
+            )}
+          </div>
+        ))}
+      </div>
+    </Card>
+  ));
 }
 
 export default function BookingOverview() {
@@ -286,6 +284,7 @@ export default function BookingOverview() {
       </p>
 
       {b.steps && <StepBar booking={b} onCro={toPdf} />}
+      {b.importProgress?.length > 0 && <ImportProgress list={b.importProgress} />}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatsCard

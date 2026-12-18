@@ -5,6 +5,8 @@ import { Table, THead, TBody, TR, TH, TD } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Card } from '@/components/ui/card';
+import ImportSteps from '@/components/ImportSteps';
 import EmptyState from '@/components/ui/empty-state';
 import { useToast } from '@/components/ui/toast';
 import PageHeader from '@/components/dashboard/PageHeader';
@@ -38,15 +40,21 @@ export default function ImportBlView() {
   const [bl, setBl] = useState(null);
   const [error, setError] = useState('');
   const [printing, setPrinting] = useState(false);
+  const [progress, setProgress] = useState(null); // the import step bar, or { error }
 
   useEffect(() => {
     let live = true;
     setBl(null);
     setError('');
+    setProgress(null);
     http
       .get(`/import/bl/${from}/${id}`)
       .then((r) => live && setBl(r.data))
       .catch((err) => live && setError(apiError(err, 'Could not load the BL')));
+    http
+      .get(`/import/bl/${from}/${id}/steps`)
+      .then((r) => live && setProgress(r.data))
+      .catch((err) => live && setProgress({ error: apiError(err, 'Could not load the import progress') }));
     return () => {
       live = false;
     };
@@ -106,6 +114,16 @@ export default function ImportBlView() {
           </div>
         }
       />
+
+      <Card className="p-4 sm:p-5">
+        {!progress ? (
+          <Skeleton className="h-24 w-full" />
+        ) : progress.error ? (
+          <p className="text-sm text-muted-foreground">{progress.error}</p>
+        ) : (
+          <ImportSteps progress={progress} title="Import progress" links />
+        )}
+      </Card>
 
       <p className="flex items-start gap-2 rounded-xl border border-border bg-muted/50 px-3 py-2 text-sm text-muted-foreground">
         <Eye className="mt-0.5 h-4 w-4 shrink-0" /> View only. This BL belongs to {bl.fromBranch?.name}; only they can change it.
