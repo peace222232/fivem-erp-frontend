@@ -221,7 +221,7 @@ function LineDialog({ row, inv, onClose, onSaved, api = '/export-invoices', part
  * One invoice. The import invoice (pages/billing/ImportInvoice.jsx) uses it too: api = its server address,
  * partyWord = 'Consignee', partySlot(inv, changed) = the party chooser shown above the charges.
  */
-export function InvoicePanel({ id, onChanged, onDeleted, api = '/export-invoices', partyWord, partySlot }) {
+export function InvoicePanel({ id, onChanged, onDeleted, api = '/export-invoices', partyWord, partySlot, onlyChargedFirst = false }) {
   const toast = useToast();
   const { isAdmin, canAccounts } = useAuth();
   const branch = useBranch();
@@ -229,7 +229,7 @@ export function InvoicePanel({ id, onChanged, onDeleted, api = '/export-invoices
   const [view, setView] = useState(null);
   const [error, setError] = useState('');
   const [editRow, setEditRow] = useState(null);
-  const [onlyCharged, setOnlyCharged] = useState(false);
+  const [onlyCharged, setOnlyCharged] = useState(onlyChargedFirst);
   const [busy, setBusy] = useState('');
   const [remarks, setRemarks] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);

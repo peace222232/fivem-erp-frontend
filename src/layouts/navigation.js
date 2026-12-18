@@ -1,5 +1,5 @@
 import {
-  LayoutDashboard, Database, Users, UserCheck, Ship, BadgeIndianRupee, MapPin, Handshake, CalendarCheck, Container, FileText, Anchor, Warehouse, Boxes, PackageOpen, FileSpreadsheet, Receipt, IdCard, Split, ScrollText, ArrowDownToLine, Sailboat, Coins, ArrowLeftRight, ReceiptText, DatabaseBackup, PackageCheck, BellRing, ShipWheel,
+  LayoutDashboard, Database, Users, UserCheck, Ship, BadgeIndianRupee, MapPin, Handshake, CalendarCheck, Container, FileText, Anchor, Warehouse, Boxes, PackageOpen, FileSpreadsheet, Receipt, IdCard, Split, ScrollText, ArrowDownToLine, Sailboat, Coins, ArrowLeftRight, ReceiptText, DatabaseBackup, PackageCheck, BellRing, ShipWheel, FileCheck2, PackagePlus, Timer,
 } from 'lucide-react';
 
 export const NAV = [
@@ -51,6 +51,8 @@ export const NAV = [
       { label: 'Bill of Lading', to: '/import/bl', icon: ScrollText },
       { label: 'Cargo Arrival Notice', to: '/import/cargo-arrival-notice', icon: BellRing },
       { label: 'Vessel Arrived', to: '/import/vessel-arrived', icon: ShipWheel },
+      { label: 'Import DO', to: '/import/do', icon: FileCheck2 },
+      { label: 'Container Depot In', to: '/import/depot-in', icon: PackagePlus },
     ],
   },
   { label: 'Quotations', to: '/quotations', icon: FileSpreadsheet },
@@ -61,6 +63,7 @@ export const NAV = [
     children: [
       { label: 'Export Invoice', to: '/bill-process/export-invoice', icon: ReceiptText },
       { label: 'Import Invoice', to: '/bill-process/import-invoice', icon: ReceiptText },
+      { label: 'Import Detention', to: '/bill-process/import-detention', icon: Timer },
     ],
   },
   // roles: only these roles see the item.

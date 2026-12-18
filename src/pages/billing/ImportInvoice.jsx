@@ -24,8 +24,8 @@ const num = 'text-right tabular-nums';
 const dash = <span className="text-slate-300">—</span>;
 const money = (v) => (v == null ? dash : fmtMoney(v));
 
-/** The party chooser (this branch's Consignee Master), shown inside the invoice. */
-function PartyChooser({ inv, consignees, onChanged, locked }) {
+/** The party chooser (this branch's Consignee Master), shown inside the invoice. Also used on Import Detention. */
+export function PartyChooser({ inv, consignees, onChanged, locked, api = API }) {
   const toast = useToast();
   const { isVat } = useBranch();
   const [pick, setPick] = useState(inv.party || '');
@@ -36,7 +36,7 @@ function PartyChooser({ inv, consignees, onChanged, locked }) {
   const save = async () => {
     setBusy(true);
     try {
-      const data = await http.put(`${API}/${inv._id}/party`, { consignee: pick }).then((r) => r.data);
+      const data = await http.put(`${api}/${inv._id}/party`, { consignee: pick }).then((r) => r.data);
       onChanged(data, data.message);
     } catch (err) {
       toast.error(apiError(err));

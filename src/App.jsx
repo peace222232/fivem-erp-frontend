@@ -34,6 +34,9 @@ import ImportBlList from './pages/import/ImportBlList';
 import ImportBlView from './pages/import/ImportBlView';
 import CargoArrivalNotice from './pages/import/CargoArrivalNotice';
 import VesselArrived from './pages/import/VesselArrived';
+import ImportDo from './pages/import/ImportDo';
+import DepotIn from './pages/import/DepotIn';
+import ImportDetention from './pages/billing/ImportDetention';
 
 // A fresh form each time the page is opened (ADD NEW BOOKING while already on a new booking resets it).
 function BookingFormPage() {
@@ -80,11 +83,14 @@ export default function App() {
           <Route path="/quotations" element={<ComingSoon title="Quotations" />} />
           <Route path="/bill-process/export-invoice" element={<ExportInvoice />} />
           <Route path="/bill-process/import-invoice" element={<ImportInvoice />} />
+          <Route path="/bill-process/import-detention" element={<ImportDetention />} />
           <Route path="/import" element={<Navigate to="/import/bl" replace />} />
           <Route path="/import/bl" element={<ImportBlList />} />
           <Route path="/import/bl/:from/:id" element={<ImportBlView />} />
           <Route path="/import/cargo-arrival-notice" element={<CargoArrivalNotice />} />
           <Route path="/import/vessel-arrived" element={<VesselArrived />} />
+          <Route path="/import/do" element={<ImportDo />} />
+          <Route path="/import/depot-in" element={<DepotIn />} />
           <Route path="/invoices" element={<Navigate to="/bill-process/export-invoice" replace />} />
           <Route path="/employees" element={<Employees />} />
           <Route path="/backups" element={<Backups />} />
