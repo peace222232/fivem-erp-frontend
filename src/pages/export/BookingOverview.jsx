@@ -86,9 +86,9 @@ function stepLink(key, b) {
 }
 
 const STEP_LOOK = {
-  done: { dot: 'bg-emerald-600 text-white ring-emerald-100 dark:ring-emerald-900/40', icon: Check, text: 'text-emerald-700 dark:text-emerald-400', line: 'bg-emerald-500' },
-  pending: { dot: 'bg-red-600 text-white ring-red-100 dark:ring-red-900/40', icon: X, text: 'text-red-700 dark:text-red-400', line: 'bg-red-200 dark:bg-red-900/50' },
-  credit: { dot: 'bg-amber-500 text-white ring-amber-100 dark:ring-amber-900/40', icon: Clock, text: 'text-amber-700 dark:text-amber-400', line: 'bg-amber-300' },
+  done: { dot: 'bg-emerald-600 text-white ring-emerald-100 dark:ring-emerald-900/40', icon: Check, text: 'text-emerald-700', line: 'bg-emerald-500' },
+  pending: { dot: 'bg-red-600 text-white ring-red-100 dark:ring-red-900/40', icon: X, text: 'text-red-700', line: 'bg-red-200 dark:bg-red-900/50' },
+  credit: { dot: 'bg-amber-500 text-white ring-amber-100 dark:ring-amber-900/40', icon: Clock, text: 'text-amber-700', line: 'bg-amber-300' },
 };
 
 /**
@@ -110,7 +110,7 @@ function StepBar({ booking: b, onCro }) {
         </span>
       </div>
       {b.status === 'Cancelled' && (
-        <p className="mb-4 rounded-md bg-red-50 px-3 py-2 text-sm font-medium text-red-700 dark:bg-red-950/40 dark:text-red-300" role="alert">
+        <p className="mb-4 rounded-md bg-red-50 px-3 py-2 text-sm font-medium text-red-700 dark:bg-red-950/40" role="alert">
           This booking is Cancelled.
         </p>
       )}
