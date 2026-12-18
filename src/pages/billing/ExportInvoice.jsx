@@ -391,7 +391,7 @@ export function InvoicePanel({ id, onChanged, onDeleted, api = '/export-invoices
       {partySlot?.(inv, changed, Boolean(busy) || paidLock)}
 
       {view.warnings.map((w) => (
-        <p key={w} className="flex items-start gap-2 rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-800 dark:text-amber-300">
+        <p key={w} className="flex items-start gap-2 rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-800">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /> {w}
         </p>
       ))}

@@ -20,7 +20,7 @@ function Info({ label, value, wide, pre }) {
   return (
     <div className={wide ? 'min-w-0 sm:col-span-2' : 'min-w-0'}>
       <div className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</div>
-      <div className={`text-sm font-medium text-slate-800 dark:text-slate-100 ${pre ? 'whitespace-pre-line' : 'truncate'}`} title={pre ? undefined : value || ''}>
+      <div className={`text-sm font-medium text-slate-800 ${pre ? 'whitespace-pre-line' : 'truncate'}`} title={pre ? undefined : value || ''}>
         {value || '—'}
       </div>
     </div>

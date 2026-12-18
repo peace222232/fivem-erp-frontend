@@ -28,7 +28,7 @@ function Info({ label, value, wide, pre }) {
   return (
     <div className={wide ? 'min-w-0 sm:col-span-2' : 'min-w-0'}>
       <div className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</div>
-      <div className={`text-sm font-medium text-slate-800 dark:text-slate-100 ${pre ? 'whitespace-pre-line' : 'truncate'}`} title={pre ? undefined : value || ''}>
+      <div className={`text-sm font-medium text-slate-800 ${pre ? 'whitespace-pre-line' : 'truncate'}`} title={pre ? undefined : value || ''}>
         {value || '—'}
       </div>
     </div>
@@ -49,7 +49,7 @@ function DoPanel({ from, id, vessel, onChanged }) {
   const apply = useCallback((d) => {
     setData(d);
     const r = d.record;
-    setRel({ done: Boolean(r?.release?.done), date: toInputDate(r?.release?.date) || todayISO(), remark: r?.release?.remark || '' });
+    setRel({ done: Boolean(d.release.done), date: toInputDate(d.release.date) || todayISO(), remark: d.release.remark || '' });
     setForm(
       r?.doNo
         ? {
@@ -112,7 +112,9 @@ function DoPanel({ from, id, vessel, onChanged }) {
 
   const { bl, record: r, invoice } = data;
   const issued = Boolean(r?.doNo);
-  const released = Boolean(r?.release?.done);
+  const { release, hold } = data;
+  const released = release.done;
+  const blocked = hold.on && !issued;
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
   const needsOverride = !issued && !data.paid;
   // Changes not saved yet: the PDF would print the old DO.
@@ -125,8 +127,22 @@ function DoPanel({ from, id, vessel, onChanged }) {
   return (
     <div className="space-y-6">
       <SectionCard title={`1. BL release – ${bl.blNo}`} icon={FileCheck2}
-        description={released ? `Released on ${fmtDate(r.release.date)}${r.release.by?.name ? ` (saved by ${r.release.by.name})` : ''}.` : 'The original BL must be received (or the surrender / seaway BL confirmed) before the DO.'}
+        description={
+          release.auto
+            ? `Released automatically: ${release.remark}. No original BL to collect.`
+            : released
+              ? `Released on ${fmtDate(release.date)}${release.by?.name ? ` (saved by ${release.by.name})` : ''}.`
+              : 'The original BL must be received before the DO.'
+        }
         contentClassName="space-y-3">
+        {release.auto ? (
+          <div className="flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm">
+            <FileCheck2 className="h-4 w-4 text-emerald-700" />
+            <span>
+              <b className="text-emerald-700">{release.remark}</b> (BL Status {bl.blStatus}) – released{issued ? ` on ${fmtDate(release.date)}` : ''}. No tick needed.
+            </span>
+          </div>
+        ) : (
         <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2 xl:grid-cols-[auto_12rem_minmax(0,1fr)_auto]">
           <label className="flex h-10 items-center gap-2 text-sm font-medium">
             <input type="checkbox" checked={rel.done} disabled={issued} onChange={(e) => setRel((x) => ({ ...x, done: e.target.checked }))} className="h-4 w-4 accent-[hsl(var(--primary))]" />
@@ -138,11 +154,12 @@ function DoPanel({ from, id, vessel, onChanged }) {
           <FormField label="Remark" htmlFor="relRemark">
             <Input id="relRemark" value={rel.remark} maxLength={200} disabled={issued} placeholder="e.g. OBL 3/3 received, telex release" onChange={(e) => setRel((x) => ({ ...x, remark: e.target.value }))} />
           </FormField>
-          <Button variant="outline" onClick={saveRelease} disabled={issued || Boolean(busy) || (rel.done === released && rel.date === toInputDate(r?.release?.date) && rel.remark === (r?.release?.remark || ''))}
+          <Button variant="outline" onClick={saveRelease} disabled={issued || Boolean(busy) || (rel.done === released && rel.date === toInputDate(release.date) && rel.remark === (release.remark || ''))}
             title={issued ? 'The DO is issued: the release cannot change' : 'Save the release'}>
             {busy === 'release' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Save release
           </Button>
         </div>
+        )}
       </SectionCard>
 
       <SectionCard
@@ -155,8 +172,8 @@ function DoPanel({ from, id, vessel, onChanged }) {
         }
         action={
           <div className="flex flex-wrap gap-2">
-            <Button onClick={saveDo} disabled={!released || Boolean(busy) || (needsOverride && !isAdmin)}
-              title={!released ? 'Save the BL release first' : needsOverride && !isAdmin ? 'Not fully paid: only Admin can issue it' : ''}>
+            <Button onClick={saveDo} disabled={!released || blocked || Boolean(busy) || (needsOverride && !isAdmin)}
+              title={blocked ? 'The BL is on HOLD' : !released ? 'Save the BL release first' : needsOverride && !isAdmin ? 'Not fully paid: only Admin can issue it' : ''}>
               {busy === 'do' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} {issued ? 'Save DO' : 'Issue DO'}
             </Button>
             <Button variant="outline" onClick={print} disabled={!issued || changed || Boolean(busy)} title={!issued ? 'Issue the DO first' : changed ? 'Save your changes first' : 'Download the PDF'}>
@@ -171,6 +188,17 @@ function DoPanel({ from, id, vessel, onChanged }) {
         }
         contentClassName="space-y-5"
       >
+        {hold.on && (
+          <div className="flex items-start gap-2 rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-700">
+            <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
+            <span>
+              <b>On HOLD.</b> BL {bl.blNo} is on HOLD at {bl.fromBranch.name}{hold.note ? `: ${hold.note}` : ''}.{' '}
+              {issued
+                ? `This DO was issued before the hold. Check with ${bl.fromBranch.name} before the cargo is delivered.`
+                : `The DO can be issued once ${bl.fromBranch.name} sets the BL to RELEASE.`}
+            </span>
+          </div>
+        )}
         <div className={cn('rounded-xl border px-4 py-3 text-sm', data.paid ? 'border-emerald-500/30 bg-emerald-500/10' : 'border-amber-500/30 bg-amber-500/10')}>
           {invoice ? (
             <>
@@ -178,12 +206,12 @@ function DoPanel({ from, id, vessel, onChanged }) {
               {invoice.checked ? <Badge variant="success">Approved</Badge> : <Badge variant="warning">Not approved</Badge>}{' '}
             </>
           ) : null}
-          {data.paid ? <b className="text-emerald-700 dark:text-emerald-300">Fully paid – the DO can be issued.</b> : <span className="text-amber-800 dark:text-amber-200">{data.notPaidWhy}</span>}
+          {data.paid ? <b className="text-emerald-700">Fully paid – the DO can be issued.</b> : <span className="text-amber-800">{data.notPaidWhy}</span>}
           {!invoice && (
             <> <Link to={`/bill-process/import-invoice?vessel=${encodeURIComponent(vessel)}`} className="text-link underline">Bill Process → Import Invoice</Link></>
           )}
           {r?.override?.reason && (
-            <div className="mt-1 flex items-center gap-1 text-amber-800 dark:text-amber-200">
+            <div className="mt-1 flex items-center gap-1 text-amber-800">
               <ShieldAlert className="h-4 w-4" /> Issued by {r.override.by?.name || 'Admin'} before full payment: “{r.override.reason}”
             </div>
           )}
@@ -400,13 +428,22 @@ export default function ImportDo() {
                               {!r.invoice.checked && <Badge variant="warning">N</Badge>}
                             </>
                           ) : (
-                            <span className="text-amber-700 dark:text-amber-300">None</span>
+                            <span className="text-amber-700">None</span>
                           )}
                         </TD>
                         <TD className={cn(td, 'text-right tabular-nums')}>
-                          {r.invoice ? <span className={r.invoice.balanceAmount > 0 ? 'text-amber-700 dark:text-amber-300' : 'text-emerald-700 dark:text-emerald-300'}>{fmtMoney(r.invoice.balanceAmount)}</span> : dash}
+                          {r.invoice ? <span className={r.invoice.balanceAmount > 0 ? 'text-amber-700' : 'text-emerald-700'}>{fmtMoney(r.invoice.balanceAmount)}</span> : dash}
                         </TD>
-                        <TD className={cn(td, 'whitespace-nowrap')}>{r.release.done ? <Badge variant="success">{fmtDate(r.release.date)}</Badge> : <Badge variant="muted">Pending</Badge>}</TD>
+                        <TD className={cn(td, 'whitespace-nowrap')}>
+                          {r.release.auto ? (
+                            <Badge variant="success" title="Released automatically">{r.blStatus}</Badge>
+                          ) : r.release.done ? (
+                            <Badge variant="success">{fmtDate(r.release.date)}</Badge>
+                          ) : (
+                            <Badge variant="muted">Pending</Badge>
+                          )}{' '}
+                          {r.hold && <Badge variant="danger">HOLD</Badge>}
+                        </TD>
                         <TD className={cn(td, 'whitespace-nowrap font-mono')}>
                           {r.doNo || dash} {r.override && <ShieldAlert className="inline h-3.5 w-3.5 text-amber-600" aria-label="Issued by Admin before full payment" />}
                         </TD>

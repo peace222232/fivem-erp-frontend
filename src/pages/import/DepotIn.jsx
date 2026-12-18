@@ -220,7 +220,7 @@ export default function DepotIn() {
                           <TD className={cn(td, 'font-mono font-semibold')}>{c.containerNo}</TD>
                           <TD className={td}>{c.size} {c.containerType}</TD>
                           <TD className={cn(td, 'whitespace-nowrap font-mono')}>{c.blNo}</TD>
-                          <TD className={cn(td, 'whitespace-nowrap font-mono')}>{c.doNo || <span className="text-amber-700 dark:text-amber-300">No DO</span>}</TD>
+                          <TD className={cn(td, 'whitespace-nowrap font-mono')}>{c.doNo || <span className="text-amber-700">No DO</span>}</TD>
                           <TD className={cn(td, 'whitespace-nowrap')}>
                             <Badge variant={variant}>{label}</Badge>
                             {c.returnedElsewhere && (
@@ -231,7 +231,7 @@ export default function DepotIn() {
                           <TD className={td}>{d?.depotName || dash}</TD>
                           <TD className={td}>{d ? <Badge variant={d.condition === 'DAMAGED' ? 'danger' : 'success'}>{d.condition === 'DAMAGED' ? 'Damaged' : 'Sound'}</Badge> : dash}</TD>
                           <TD className={cn(td, 'max-w-[14rem] truncate')} title={[d?.remark, d?.override && `Taken in without a DO: ${d.override}`].filter(Boolean).join(' · ')}>
-                            {d?.remark || ''}{d?.override ? <span className="text-amber-700 dark:text-amber-300"> {d.remark ? '· ' : ''}No DO: {d.override}</span> : ''}
+                            {d?.remark || ''}{d?.override ? <span className="text-amber-700"> {d.remark ? '· ' : ''}No DO: {d.override}</span> : ''}
                           </TD>
                           <TD className={td}>{d?.by || ''}</TD>
                           {isAdmin && (

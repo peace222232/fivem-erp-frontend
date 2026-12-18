@@ -141,7 +141,7 @@ export default function VesselArrived() {
             {ROUTE.map(([key, label]) => (
               <div key={key} className="min-w-0">
                 <div className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</div>
-                <div className="truncate text-sm font-medium text-slate-800 dark:text-slate-100" title={portText(data.route[key])}>
+                <div className="truncate text-sm font-medium text-slate-800" title={portText(data.route[key])}>
                   {portText(data.route[key]) || '—'}
                 </div>
               </div>

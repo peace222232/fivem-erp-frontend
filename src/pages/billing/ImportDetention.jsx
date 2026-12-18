@@ -326,7 +326,7 @@ export default function ImportDetention() {
                           <TD className={td}>{c.size} {c.containerType}</TD>
                           <TD className={cn(td, 'whitespace-nowrap font-mono')}>{r.bl.blNo}</TD>
                           <TD className={cn(td, 'whitespace-nowrap')}>{r.arrivalDate ? fmtDate(r.arrivalDate) : dash}</TD>
-                          <TD className={cn(td, 'whitespace-nowrap')}>{c.emptyInDate ? fmtDate(c.emptyInDate) : <span className="text-amber-700 dark:text-amber-300">Not back yet</span>}</TD>
+                          <TD className={cn(td, 'whitespace-nowrap')}>{c.emptyInDate ? fmtDate(c.emptyInDate) : <span className="text-amber-700">Not back yet</span>}</TD>
                           <TD className={cn(td, num)}>{c.emptyInDate ? c.days : dash}</TD>
                           <TD className={cn(td, num)}>{r.freeDays}</TD>
                           <TD className={cn(td, num, 'font-semibold')}>{c.emptyInDate ? c.chargeDays : dash}</TD>

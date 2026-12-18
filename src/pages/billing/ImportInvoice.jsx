@@ -63,7 +63,7 @@ export function PartyChooser({ inv, consignees, onChanged, locked, api = API }) 
               </div>
             </>
           ) : (
-            <span className="text-amber-700 dark:text-amber-300">No party yet.</span>
+            <span className="text-amber-700">No party yet.</span>
           )}
         </div>
       </div>
@@ -259,7 +259,7 @@ export default function ImportInvoice() {
                         <TD className={cn(td, 'whitespace-nowrap')}>{r.fromBranch.name}</TD>
                         <TD className={cn(td, 'max-w-[14rem] truncate')} title={r.consignee}>{r.consignee || dash}</TD>
                         <TD className={cn(td, 'max-w-[14rem] truncate')} title={inv?.partyName}>
-                          {inv ? inv.partyName || <span className="text-amber-700 dark:text-amber-300">Not chosen</span> : dash}
+                          {inv ? inv.partyName || <span className="text-amber-700">Not chosen</span> : dash}
                         </TD>
                         <TD className={cn(td, 'whitespace-nowrap')}>{r.bl.issueDate ? fmtDate(r.bl.issueDate) : dash}</TD>
                         <TD className={cn(td, 'whitespace-nowrap font-mono')}>{inv ? inv.invAct : dash}</TD>
