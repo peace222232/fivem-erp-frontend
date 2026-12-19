@@ -3,6 +3,7 @@ import { Badge } from '@/components/ui/badge';
 
 export const BL_BASE = '/bill-of-lading/bl';
 export const SPLIT_BASE = '/bill-of-lading/split-merge';
+export const SWITCH_BASE = '/bill-of-lading/switch-bl';
 
 export const BL_TYPES = [
   { value: 'DRAFT', label: 'DRAFT' },

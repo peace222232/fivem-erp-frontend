@@ -2,7 +2,7 @@ import { cn } from '@/lib/utils';
 import { BL_BASE } from '@/lib/bl';
 
 /** "Search B/L | Bill Of Lading" tabs, as on TransVision. onGo lets the form ask before leaving unsaved work. */
-export default function BlTabs({ active, onGo, children }) {
+export default function BlTabs({ active, onGo, children, base = BL_BASE, labels = ['Search B/L', 'Bill Of Lading'] }) {
   const tab = (key, label, to) => (
     <button
       type="button"
@@ -21,8 +21,8 @@ export default function BlTabs({ active, onGo, children }) {
   return (
     <div className="mb-4 flex flex-wrap items-end justify-between gap-3 border-b">
       <div role="tablist" className="flex">
-        {tab('search', 'Search B/L', BL_BASE)}
-        {tab('form', 'Bill Of Lading', `${BL_BASE}/open`)}
+        {tab('search', labels[0], base)}
+        {tab('form', labels[1], `${base}/open`)}
       </div>
       <div className="flex flex-wrap items-center gap-2 pb-2">{children}</div>
     </div>

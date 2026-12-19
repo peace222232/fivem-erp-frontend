@@ -1,5 +1,5 @@
 import {
-  LayoutDashboard, Database, Users, UserCheck, Ship, BadgeIndianRupee, MapPin, Handshake, CalendarCheck, Container, FileText, Anchor, Warehouse, Boxes, PackageOpen, FileSpreadsheet, Receipt, IdCard, Split, ScrollText, ArrowDownToLine, Sailboat, Coins, ArrowLeftRight, ReceiptText, DatabaseBackup, PackageCheck, BellRing, ShipWheel, FileCheck2, PackagePlus, Timer, Repeat,
+  LayoutDashboard, Database, Users, UserCheck, Ship, BadgeIndianRupee, MapPin, Handshake, CalendarCheck, Container, FileText, Anchor, Warehouse, Boxes, PackageOpen, FileSpreadsheet, Receipt, IdCard, Split, ScrollText, ArrowDownToLine, Sailboat, Coins, ArrowLeftRight, ReceiptText, DatabaseBackup, PackageCheck, BellRing, ShipWheel, FileCheck2, PackagePlus, Timer, Repeat, Shuffle,
 } from 'lucide-react';
 
 export const NAV = [
@@ -49,6 +49,7 @@ export const NAV = [
     icon: FileText,
     children: [
       { label: 'Split or Merge BL', to: '/bill-of-lading/split-merge', icon: Split },
+      { label: 'Switch BL', to: '/bill-of-lading/switch-bl', icon: Shuffle },
       { label: 'Bill of Lading', to: '/bill-of-lading/bl', icon: ScrollText },
     ],
   },

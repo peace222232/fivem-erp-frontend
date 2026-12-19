@@ -30,6 +30,8 @@ import TsVesselSailing from './pages/transhipment/TsVesselSailing';
 import SplitMergeBl from './pages/bl/SplitMergeBl';
 import BlSearch from './pages/bl/BlSearch';
 import BlForm from './pages/bl/BlForm';
+import SwitchBlSearch from './pages/bl/SwitchBlSearch';
+import SwitchBlForm from './pages/bl/SwitchBlForm';
 import ExportInvoice from './pages/billing/ExportInvoice';
 import ImportInvoice from './pages/billing/ImportInvoice';
 import ImportBlList from './pages/import/ImportBlList';
@@ -85,6 +87,8 @@ export default function App() {
           <Route path="/bill-of-lading/split-merge" element={<SplitMergeBl />} />
           <Route path="/bill-of-lading/bl" element={<BlSearch />} />
           <Route path="/bill-of-lading/bl/:id" element={<BlForm />} />
+          <Route path="/bill-of-lading/switch-bl" element={<SwitchBlSearch />} />
+          <Route path="/bill-of-lading/switch-bl/:id" element={<SwitchBlForm />} />
           <Route path="/quotations" element={<ComingSoon title="Quotations" />} />
           <Route path="/bill-process/export-invoice" element={<ExportInvoice />} />
           <Route path="/bill-process/import-invoice" element={<ImportInvoice />} />

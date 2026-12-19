@@ -384,6 +384,13 @@ export async function buildBlPdf(bl, opts = {}) {
   return doc;
 }
 
+/** Fetches a switch BL and downloads its PDF (same layout as a normal BL), e.g. "FVM-SW-JEA-1226-0001 BL.pdf". */
+export async function downloadSwitchBlPdf(id) {
+  const { data } = await http.get(`/switch-bl/${id}`);
+  const doc = await buildBlPdf(data);
+  doc.save(`${data.blNo.replace(/\//g, '-')}${data.blType === 'DRAFT' ? ' DRAFT' : ''} BL.pdf`);
+}
+
 /** Fetches a BL and downloads its PDF, e.g. "FVM-NSA-1226-0001 BL.pdf". */
 export async function downloadBlPdf(id) {
   const { data } = await http.get(`/bl/${id}`);

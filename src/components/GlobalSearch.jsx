@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Box, CalendarCheck, CornerDownLeft, Loader2, Search, Ship, Users } from 'lucide-react';
+import { Box, CalendarCheck, CornerDownLeft, Loader2, Search, Ship, Shuffle, Users } from 'lucide-react';
 import { StatusPill } from '@/components/ui/badge';
 import http from '@/api/http';
 import { cn } from '@/lib/utils';
@@ -40,6 +40,12 @@ function toItems(r) {
       key: `v${v._id}`, group: 'Vessels', icon: Ship,
       title: v.name, sub: v.code,
       to: `/masters/vessels?search=${encodeURIComponent(v.name)}`,
+    })),
+    ...(r.switchBls || []).map((s) => ({
+      key: `s${s._id}`, group: 'Switch BLs', icon: Shuffle,
+      title: s.switchBlNo, mono: true,
+      sub: [`1st BL ${s.firstBlNo}`, s.bookingNo && `Booking ${s.bookingNo}`, s.blType].filter(Boolean).join(' · '),
+      to: `/bill-of-lading/switch-bl/${s._id}`,
     })),
   ];
 }
