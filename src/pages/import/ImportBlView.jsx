@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Card } from '@/components/ui/card';
-import ImportSteps from '@/components/ImportSteps';
+import ImportSteps, { ExportSteps } from '@/components/ImportSteps';
 import EmptyState from '@/components/ui/empty-state';
 import { useToast } from '@/components/ui/toast';
 import PageHeader from '@/components/dashboard/PageHeader';
@@ -114,6 +114,16 @@ export default function ImportBlView() {
           </div>
         }
       />
+
+      {progress?.export && (
+        <Card className="p-4 sm:p-5">
+          {progress.export.error ? (
+            <p className="text-sm text-muted-foreground">{progress.export.error}</p>
+          ) : (
+            <ExportSteps progress={progress} />
+          )}
+        </Card>
+      )}
 
       <Card className="p-4 sm:p-5">
         {!progress ? (
