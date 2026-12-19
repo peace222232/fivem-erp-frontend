@@ -294,16 +294,14 @@ export default function BlForm() {
             <Link to={SPLIT_BASE} className="font-medium text-link hover:underline">Split or Merge BL</Link>.
           </p>
         )}
-        {/* Export → Vessel Sailing: suggest SOB once the containers sailed; a person decides and saves. */}
-        {form && !locked && form.blType !== 'SOB' && bl.sailing?.sailed > 0 && (
+        {/* Export → Vessel Sailing: suggest SOB once ALL the containers on this BL sailed (SOB is refused before
+            that); a person decides and saves. */}
+        {form && !locked && form.blType !== 'SOB' && bl.sailing?.total > 0 && bl.sailing.sailed >= bl.sailing.total && (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-info/30 bg-info/10 px-3 py-2 text-sm" role="status">
             <Sailboat className="h-4 w-4 shrink-0 text-info" />
             <span className="flex-1">
-              Vessel sailed on <b className="font-semibold">{fmtDate(bl.sailing.date)}</b>
-              {bl.sailing.sailed < bl.sailing.total
-                ? ` (${bl.sailing.sailed} of ${bl.sailing.total} containers on this BL)`
-                : ' (all containers on this BL)'}
-              . Mark this BL as SOB?
+              Vessel sailed on <b className="font-semibold">{fmtDate(bl.sailing.date)}</b> (all containers on this BL). Mark
+              this BL as SOB?
             </span>
             <Button size="sm" variant="outline" onClick={() => setForm((f) => ({ ...f, blType: 'SOB', blDate: toInputDate(bl.sailing.date) }))}>
               Mark SOB
