@@ -538,7 +538,7 @@ function PaymentNote({ payment, blocking }) {
     return (
       <p className="flex items-start gap-2 rounded-xl border border-success/30 bg-success/10 px-3 py-2 text-sm text-success" role="status">
         <ReceiptText className="mt-0.5 h-4 w-4 shrink-0" />
-        Invoice {payment.invoices.map((i) => i.invAct).join(', ')} {credit ? 'is on CREDIT' : 'is paid'}: this BL can be made RFS or SOB.
+        Invoice {payment.invoices.map((i) => i.invAct).join(', ')} {credit ? 'is on CREDIT' : 'is paid'}: payment is clear for RFS / SOB.
       </p>
     );
   }
