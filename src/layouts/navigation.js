@@ -1,5 +1,5 @@
 import {
-  LayoutDashboard, Database, Users, UserCheck, Ship, BadgeIndianRupee, MapPin, Handshake, CalendarCheck, Container, FileText, Anchor, Warehouse, Boxes, PackageOpen, FileSpreadsheet, Receipt, IdCard, Split, ScrollText, ArrowDownToLine, Sailboat, Coins, ArrowLeftRight, ReceiptText, DatabaseBackup, PackageCheck, BellRing, ShipWheel, FileCheck2, PackagePlus, Timer,
+  LayoutDashboard, Database, Users, UserCheck, Ship, BadgeIndianRupee, MapPin, Handshake, CalendarCheck, Container, FileText, Anchor, Warehouse, Boxes, PackageOpen, FileSpreadsheet, Receipt, IdCard, Split, ScrollText, ArrowDownToLine, Sailboat, Coins, ArrowLeftRight, ReceiptText, DatabaseBackup, PackageCheck, BellRing, ShipWheel, FileCheck2, PackagePlus, Timer, Repeat,
 } from 'lucide-react';
 
 export const NAV = [
@@ -31,6 +31,16 @@ export const NAV = [
       { label: 'Container Depot Out', to: '/export/container-depot-out', icon: PackageOpen },
       { label: 'Container Port IN', to: '/export/container-port-in', icon: ArrowDownToLine },
       { label: 'Vessel Sailing', to: '/export/vessel-sailing', icon: Sailboat },
+    ],
+  },
+  {
+    // Containers of any branch's bookings that tranship at this branch's port.
+    label: 'Transhipment',
+    base: '/transhipment',
+    icon: Repeat,
+    children: [
+      { label: 'T/S Vessel Arrived', to: '/transhipment/vessel-arrived', icon: ShipWheel },
+      { label: 'T/S Vessel Sailing', to: '/transhipment/vessel-sailing', icon: Sailboat },
     ],
   },
   {

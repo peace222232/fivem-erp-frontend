@@ -25,6 +25,8 @@ import ContainerDepotOut from './pages/export/ContainerDepotOut';
 import BookingOverview from './pages/export/BookingOverview';
 import ContainerPortIn from './pages/export/ContainerPortIn';
 import VesselSailing from './pages/export/VesselSailing';
+import TsVesselArrived from './pages/transhipment/TsVesselArrived';
+import TsVesselSailing from './pages/transhipment/TsVesselSailing';
 import SplitMergeBl from './pages/bl/SplitMergeBl';
 import BlSearch from './pages/bl/BlSearch';
 import BlForm from './pages/bl/BlForm';
@@ -75,6 +77,9 @@ export default function App() {
           <Route path="/export/container-depot-out" element={<ContainerDepotOut />} />
           <Route path="/export/container-port-in" element={<ContainerPortIn />} />
           <Route path="/export/vessel-sailing" element={<VesselSailing />} />
+          <Route path="/transhipment" element={<Navigate to="/transhipment/vessel-arrived" replace />} />
+          <Route path="/transhipment/vessel-arrived" element={<TsVesselArrived />} />
+          <Route path="/transhipment/vessel-sailing" element={<TsVesselSailing />} />
           <Route path="/bookings" element={<Navigate to="/export/booking-shipment" replace />} />
           <Route path="/bill-of-lading" element={<Navigate to="/bill-of-lading/bl" replace />} />
           <Route path="/bill-of-lading/split-merge" element={<SplitMergeBl />} />
