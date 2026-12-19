@@ -34,6 +34,7 @@ import SwitchBlSearch from './pages/bl/SwitchBlSearch';
 import SwitchBlForm from './pages/bl/SwitchBlForm';
 import ExportInvoice from './pages/billing/ExportInvoice';
 import ImportInvoice from './pages/billing/ImportInvoice';
+import SwitchInvoice from './pages/billing/SwitchInvoice';
 import ImportBlList from './pages/import/ImportBlList';
 import ImportBlView from './pages/import/ImportBlView';
 import CargoArrivalNotice from './pages/import/CargoArrivalNotice';
@@ -92,6 +93,7 @@ export default function App() {
           <Route path="/quotations" element={<ComingSoon title="Quotations" />} />
           <Route path="/bill-process/export-invoice" element={<ExportInvoice />} />
           <Route path="/bill-process/import-invoice" element={<ImportInvoice />} />
+          <Route path="/bill-process/switch-invoice" element={<SwitchInvoice />} />
           <Route path="/bill-process/import-detention" element={<ImportDetention />} />
           <Route path="/import" element={<Navigate to="/import/bl" replace />} />
           <Route path="/import/bl" element={<ImportBlList />} />

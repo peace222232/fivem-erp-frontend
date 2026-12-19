@@ -74,6 +74,7 @@ export const NAV = [
     children: [
       { label: 'Export Invoice', to: '/bill-process/export-invoice', icon: ReceiptText },
       { label: 'Import Invoice', to: '/bill-process/import-invoice', icon: ReceiptText },
+      { label: 'Switch Invoice', to: '/bill-process/switch-invoice', icon: ReceiptText },
       { label: 'Import Detention', to: '/bill-process/import-detention', icon: Timer },
     ],
   },

@@ -24,8 +24,13 @@ const num = 'text-right tabular-nums';
 const dash = <span className="text-slate-300">—</span>;
 const money = (v) => (v == null ? dash : fmtMoney(v));
 
-/** The party chooser (this branch's Consignee Master), shown inside the invoice. Also used on Import Detention. */
-export function PartyChooser({ inv, consignees, onChanged, locked, api = API }) {
+/**
+ * The party chooser (this branch's Consignee Master), shown inside the invoice. Also used on Import Detention, and
+ * on Switch Invoice with the Client Master (master = 'Client', bodyKey = 'client', onBl = the switch BL's shipper).
+ */
+export function PartyChooser({
+  inv, consignees, onChanged, locked, api = API, master = 'Consignee', bodyKey = 'consignee', onBl = inv.consignee, masterPath = '/masters/consignees',
+}) {
   const toast = useToast();
   const { isVat } = useBranch();
   const [pick, setPick] = useState(inv.party || '');
@@ -36,7 +41,7 @@ export function PartyChooser({ inv, consignees, onChanged, locked, api = API }) 
   const save = async () => {
     setBusy(true);
     try {
-      const data = await http.put(`${api}/${inv._id}/party`, { consignee: pick }).then((r) => r.data);
+      const data = await http.put(`${api}/${inv._id}/party`, { [bodyKey]: pick }).then((r) => r.data);
       onChanged(data, data.message);
     } catch (err) {
       toast.error(apiError(err));
@@ -48,10 +53,10 @@ export function PartyChooser({ inv, consignees, onChanged, locked, api = API }) 
   return (
     <div className="space-y-2 rounded-xl border p-3">
       <div className="grid grid-cols-1 items-end gap-3 md:grid-cols-[minmax(0,2fr)_auto_minmax(0,3fr)]">
-        <FormField label="Party (Consignee Master)" htmlFor="iiParty" hint={`On the BL: ${String(inv.consignee || '').split('\n')[0] || '—'}`}>
-          <SearchSelect id="iiParty" value={pick} onChange={setPick} options={consignees} placeholder="Type a consignee…" emptyText="No consignee with this name" disabled={locked} />
+        <FormField label={`Party (${master} Master)`} htmlFor="iiParty" hint={`On the BL: ${String(onBl || '').split('\n')[0] || '—'}`}>
+          <SearchSelect id="iiParty" value={pick} onChange={setPick} options={consignees} placeholder={`Type a ${master.toLowerCase()}…`} emptyText={`No ${master.toLowerCase()} with this name`} disabled={locked} />
         </FormField>
-        <Button variant="outline" onClick={save} disabled={locked || busy || !pick || pick === inv.party} title={locked ? 'Locked: this invoice has payments' : 'Use this consignee as the party'}>
+        <Button variant="outline" onClick={save} disabled={locked || busy || !pick || pick === inv.party} title={locked ? 'Locked: this invoice has payments' : `Use this ${master.toLowerCase()} as the party`}>
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <UserCheck className="h-4 w-4" />} Set party
         </Button>
         <div className="min-w-0 text-sm">
@@ -68,7 +73,7 @@ export function PartyChooser({ inv, consignees, onChanged, locked, api = API }) 
         </div>
       </div>
       <p className="text-xs text-muted-foreground">
-        Not in the list? Add it in <Link to="/masters/consignees" className="text-link underline">Masters → Consignee Master</Link> first, then come back.
+        Not in the list? Add it in <Link to={masterPath} className="text-link underline">Masters → {master} Master</Link> first, then come back.
       </p>
     </div>
   );

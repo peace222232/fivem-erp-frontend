@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
-  AlertTriangle, Boxes, Calculator, FileText, Hand, Info, Loader2, Lock, Package, Printer, Route, Sailboat, Save, Shuffle, Trash2, Users,
+  AlertTriangle, Boxes, Calculator, FileText, Hand, Info, Loader2, Lock, Package, Printer, ReceiptText, Route, Sailboat, Save, Shuffle, Trash2, Users,
 } from 'lucide-react';
 import PageHeader from '@/components/dashboard/PageHeader';
 import SectionCard from '@/components/dashboard/SectionCard';
@@ -18,7 +18,7 @@ import { useAuth } from '@/context/AuthContext';
 import http from '@/api/http';
 import { apiError, cn } from '@/lib/utils';
 import { CONTAINER_STATUSES, fmtDate, toInputDate } from '@/lib/booking';
-import { BL_BASE, BL_STATUSES, BL_TYPES, BlTypeBadge, HoldBadge, SWITCH_BASE, containerTotals, fmtKgs, isLocked } from '@/lib/bl';
+import { BL_BASE, BL_STATUSES, BL_TYPES, BlTypeBadge, HOLD_STATUSES, HoldBadge, SWITCH_BASE, containerTotals, fmtKgs, isLocked } from '@/lib/bl';
 import { doTermLines, downloadSwitchBlPdf } from '@/lib/blPdf';
 import BlTabs from './BlTabs';
 
@@ -153,6 +153,7 @@ export default function SwitchBlForm() {
   const check = () => {
     const e = {};
     const email = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (form.holdStatus === 'HOLD' && !form.holdNote.trim()) e.holdNote = 'Write a note when the switch BL is on HOLD';
     for (const k of ['consigneeEmail', 'notifyEmail']) {
       const bad = form[k].split(/[,;\s]+/).filter(Boolean).find((x) => !email.test(x));
       if (bad) e[k] = `"${bad}" is not a valid email`;
@@ -334,12 +335,14 @@ export default function SwitchBlForm() {
             <span>The containers sailed onwards on different vessels, so Vessel, Voyage and POD were not filled in: {ts.mixed.join('; ')}.</span>
           </p>
         )}
-        {form && (
+        {form && !bl.invoice && (
           <p className="flex items-start gap-2 rounded-xl border border-border bg-muted/50 px-3 py-2 text-sm text-muted-foreground">
             <Info className="mt-0.5 h-4 w-4 shrink-0" />
-            No switch invoice yet: this switch BL stays RELEASE, and RFS / SOB need no payment.
+            <span className="flex-1">No switch invoice yet: this switch BL stays RELEASE, and RFS / SOB need no payment.</span>
+            <Link to="/bill-process/switch-invoice" className="font-medium underline">Switch Invoice</Link>
           </p>
         )}
+        {form && bl.invoice && <SwitchPaymentNote payment={bl.payment} blocking={form.blType !== 'DRAFT' && form.blType !== bl.blType} />}
         {form && form.blType === 'SOB' && bl.blType !== 'SOB' && (
           <p className="flex items-start gap-2 rounded-xl border border-warning/30 bg-warning/10 px-3 py-2 text-sm text-warning">
             <Info className="mt-0.5 h-4 w-4 shrink-0" /> Once you save it as SOB, only Admin can change this switch BL.
@@ -498,14 +501,15 @@ export default function SwitchBlForm() {
             </div>
           </SectionCard>
 
-          <SectionCard title="BL Release / Hold" icon={Hand} iconColor="success">
+          <SectionCard title="BL Release / Hold" icon={Hand} iconColor={form.holdStatus === 'HOLD' ? 'error' : 'success'}>
             <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
-              <FormField label="Release / Hold Status" htmlFor="sw-holdStatus" hint="HOLD comes once the switch invoice is made.">
-                <Select id="sw-holdStatus" value={form.holdStatus} onChange={set('holdStatus')} disabled>
-                  <option value="RELEASE">RELEASE</option>
+              <FormField label="Release / Hold Status" htmlFor="sw-holdStatus"
+                hint={bl.canHold ? `Switch invoice ${bl.invoice.invAct} is made, so HOLD can be used.` : 'HOLD comes once the switch invoice is made.'}>
+                <Select id="sw-holdStatus" value={form.holdStatus} onChange={set('holdStatus')} disabled={locked || !bl.canHold}>
+                  {(bl.canHold ? HOLD_STATUSES : ['RELEASE']).map((s) => <option key={s} value={s}>{s}</option>)}
                 </Select>
               </FormField>
-              <FormField label="Notes" htmlFor="sw-holdNote" className="md:col-span-3">
+              <FormField label="Notes" htmlFor="sw-holdNote" error={errors.holdNote} className="md:col-span-3" hint="For a switch BL on HOLD, write why here.">
                 <Area id="sw-holdNote" value={form.holdNote} onChange={set('holdNote')} disabled={locked} maxLength={1000} rows={2} className="min-h-[60px]" />
               </FormField>
             </div>
@@ -541,5 +545,34 @@ export default function SwitchBlForm() {
         confirmLabel="Delete"
       />
     </div>
+  );
+}
+
+/** The switch invoice's payment: green when RFS / SOB are clear; red when the chosen BL Type will be refused on save. */
+function SwitchPaymentNote({ payment, blocking }) {
+  if (payment.ok) {
+    const credit = payment.invoices.some((i) => i.credit === 'CREDIT' && !i.paid);
+    return (
+      <p className="flex items-start gap-2 rounded-xl border border-success/30 bg-success/10 px-3 py-2 text-sm text-success" role="status">
+        <ReceiptText className="mt-0.5 h-4 w-4 shrink-0" />
+        Switch invoice {payment.invoices.map((i) => i.invAct).join(', ')} {credit ? 'is on CREDIT' : 'is paid'}: payment is clear for RFS / SOB.
+      </p>
+    );
+  }
+  return (
+    <p
+      className={cn(
+        'flex flex-wrap items-start gap-x-2 gap-y-1 rounded-xl border px-3 py-2 text-sm',
+        blocking ? 'border-destructive/30 bg-destructive/10 text-destructive' : 'border-warning/30 bg-warning/10 text-warning'
+      )}
+      role={blocking ? 'alert' : 'status'}
+    >
+      <ReceiptText className="mt-0.5 h-4 w-4 shrink-0" />
+      <span className="flex-1">
+        {blocking ? 'This switch BL cannot become RFS / SOB yet. ' : 'Before the next RFS / SOB: '}
+        {payment.message}
+      </span>
+      <Link to="/bill-process/switch-invoice" className="font-medium underline">Switch Invoice</Link>
+    </p>
   );
 }
