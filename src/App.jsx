@@ -35,6 +35,9 @@ import SwitchBlForm from './pages/bl/SwitchBlForm';
 import ExportInvoice from './pages/billing/ExportInvoice';
 import ImportInvoice from './pages/billing/ImportInvoice';
 import SwitchInvoice from './pages/billing/SwitchInvoice';
+import IncomeSummary from './pages/reports/IncomeSummary';
+import BookingReport from './pages/reports/BookingReport';
+import InventoryReport from './pages/reports/InventoryReport';
 import ImportBlList from './pages/import/ImportBlList';
 import ImportBlView from './pages/import/ImportBlView';
 import CargoArrivalNotice from './pages/import/CargoArrivalNotice';
@@ -94,6 +97,9 @@ export default function App() {
           <Route path="/bill-process/export-invoice" element={<ExportInvoice />} />
           <Route path="/bill-process/import-invoice" element={<ImportInvoice />} />
           <Route path="/bill-process/switch-invoice" element={<SwitchInvoice />} />
+          <Route path="/reports/income-summary" element={<IncomeSummary />} />
+          <Route path="/reports/booking-report" element={<BookingReport />} />
+          <Route path="/reports/inventory-report" element={<InventoryReport />} />
           <Route path="/bill-process/import-detention" element={<ImportDetention />} />
           <Route path="/import" element={<Navigate to="/import/bl" replace />} />
           <Route path="/import/bl" element={<ImportBlList />} />
