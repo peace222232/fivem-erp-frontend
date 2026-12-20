@@ -10,7 +10,7 @@ import { useBranch } from '@/context/AuthContext';
 import http from '@/api/http';
 import { apiError, cn } from '@/lib/utils';
 import { fmtDate } from '@/lib/booking';
-import { fmtMoney } from '@/lib/invoice';
+import { fmtEx, fmtMoney } from '@/lib/invoice';
 import { BlTypeBadge, HoldBadge, SWITCH_BASE } from '@/lib/bl';
 import PageHeader from '@/components/dashboard/PageHeader';
 import SectionCard from '@/components/dashboard/SectionCard';
@@ -149,7 +149,7 @@ export default function SwitchInvoice() {
           <p className="text-sm">
             {data.rate ? (
               <>
-                USD → {cur} <b>{data.rate.usdInr}</b> (rate of {fmtDate(data.rate.date)}){' '}
+                USD → {cur} <b>{fmtEx(data.rate.usdInr)}</b> (rate of {fmtDate(data.rate.date)}){' '}
                 {data.rate.isToday ? <Badge variant="success">Updated today</Badge> : <Badge variant="warning">Not updated today</Badge>}
               </>
             ) : (

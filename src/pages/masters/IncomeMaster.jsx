@@ -130,7 +130,7 @@ function ChargeForm({ open, onClose, onSaved, api, record, nextCode }) {
               ))}
             </Select>
           </FormField>
-          <FormField label={`${branch.taxWord} %`} htmlFor="ch-gst" error={errors.gstPercent} hint={vat ? 'Usual VAT rate (5 or 0); can be changed on each invoice line' : 'Usual rate; can be changed on the invoice'}>
+          <FormField label={`${branch.taxWord} %`} htmlFor="ch-gst" error={errors.gstPercent} hint={vat ? `Usual VAT rate (${branch.defaultTaxPercent} or 0); can be changed on each invoice line` : 'Usual rate; can be changed on the invoice'}>
             <Input id="ch-gst" value={form.gstPercent} onChange={set('gstPercent')} inputMode="decimal" maxLength={5} />
           </FormField>
           {!vat && (

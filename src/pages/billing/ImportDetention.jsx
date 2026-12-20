@@ -11,7 +11,7 @@ import { useBranch } from '@/context/AuthContext';
 import http from '@/api/http';
 import { apiError, cn } from '@/lib/utils';
 import { fmtDate } from '@/lib/booking';
-import { fmtMoney } from '@/lib/invoice';
+import { fmtEx, fmtMoney } from '@/lib/invoice';
 import PageHeader from '@/components/dashboard/PageHeader';
 import SectionCard from '@/components/dashboard/SectionCard';
 import FormField from '@/components/master/FormField';
@@ -71,7 +71,7 @@ function DetentionSlot({ inv, consignees, changed, locked }) {
             {busy === 'refresh' ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />} Update days
           </Button>
           <p className="text-xs text-muted-foreground">
-            Arrival {fmtDate(inv.arrivalDate)} · {inv.freeDays} free day(s) · USD → {inv.exRate}. Each size becomes one line: chargeable days × rate.
+            Arrival {fmtDate(inv.arrivalDate)} · {inv.freeDays} free day(s) · USD → {fmtEx(inv.exRate)}. Each size becomes one line: chargeable days × rate.
           </p>
         </div>
         <div className="overflow-x-auto rounded-lg border">
@@ -208,7 +208,7 @@ export default function ImportDetention() {
           <p className="text-sm">
             {data.rate ? (
               <>
-                USD → {cur} <b>{data.rate.usdInr}</b> (rate of {fmtDate(data.rate.date)}){' '}
+                USD → {cur} <b>{fmtEx(data.rate.usdInr)}</b> (rate of {fmtDate(data.rate.date)}){' '}
                 {data.rate.isToday ? <Badge variant="success">Updated today</Badge> : <Badge variant="warning">Not updated today</Badge>}
               </>
             ) : (

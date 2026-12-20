@@ -6,7 +6,7 @@ import { Input, Select } from '@/components/ui/input';
 import { useToast } from '@/components/ui/toast';
 import FormField, { FormSection } from './FormField';
 import { INDIA_STATES } from '@/lib/indiaStates';
-import { isIndia, isUae, validateParty } from '@/lib/validators';
+import { isIndia, isIran, isUae, validateParty } from '@/lib/validators';
 import { apiError } from '@/lib/utils';
 import { useBranch } from '@/context/AuthContext';
 
@@ -21,11 +21,13 @@ export default function PartyFormDialog({ open, onClose, onSaved, api, record, c
   const { label, codeField, nameField, isConsignee } = config;
   const toast = useToast();
   const editing = Boolean(record);
-  // Dubai: TRN, emirate and P.O. Box in place of GST, PAN, state and PIN.
+  // Dubai: TRN, emirate and P.O. Box in place of GST, PAN, state and PIN. Bandar Abbas: Tax No, province and P.O. Box.
   const branch = useBranch();
-  const uae = branch.isUae;
+  const vat = branch.isVat;
+  const iran = branch.isIran;
+  const region = branch.regionWord;
 
-  const blank = { [nameField]: '', ...COMMON, ...(uae ? { country: branch.country } : {}), ...(isConsignee ? { contactNo: '', serviceTaxNo: '' } : {}) };
+  const blank = { [nameField]: '', ...COMMON, ...(vat ? { country: branch.country } : {}), ...(isConsignee ? { contactNo: '', serviceTaxNo: '' } : {}) };
   const [form, setForm] = useState(blank);
   const [portalPassword, setPortalPassword] = useState('');
   const [errors, setErrors] = useState([]);
@@ -63,7 +65,7 @@ export default function PartyFormDialog({ open, onClose, onSaved, api, record, c
     const data = { ...form };
     const errs = [];
     if (!String(data[nameField]).trim()) errs.push(`${label} Name is required`);
-    errs.push(...validateParty(data, { defaultCountry: branch.country || 'India', emirates: branch.emirates || [] }));
+    errs.push(...validateParty(data, { defaultCountry: branch.country || 'India', countryCode: branch.countryCode, regions: branch.regions }));
     if (!editing && portalPassword && portalPassword.length < 6) {
       errs.push('Portal password must be at least 6 characters');
     }
@@ -123,7 +125,7 @@ export default function PartyFormDialog({ open, onClose, onSaved, api, record, c
               <Input id="contactNo" value={form.contactNo} onChange={set('contactNo')} />
             </FormField>
           )}
-          <FormField label="Mobile No" htmlFor="mobileNo" hint={uae ? 'e.g. +971 50 123 4567' : 'e.g. +91 98765 43210'}>
+          <FormField label="Mobile No" htmlFor="mobileNo" hint={iran ? 'e.g. +98 912 345 6789' : vat ? 'e.g. +971 50 123 4567' : 'e.g. +91 98765 43210'}>
             <Input id="mobileNo" value={form.mobileNo} onChange={set('mobileNo')} />
           </FormField>
         </FormSection>
@@ -141,7 +143,7 @@ export default function PartyFormDialog({ open, onClose, onSaved, api, record, c
           <FormField label="City" htmlFor="city">
             <Input id="city" value={form.city} onChange={set('city')} />
           </FormField>
-          {uae ? (
+          {vat ? (
             <>
               <FormField label="P.O. Box" htmlFor="poBox">
                 <Input id="poBox" value={form.poBox} onChange={set('poBox')} maxLength={12} className="uppercase" />
@@ -149,11 +151,11 @@ export default function PartyFormDialog({ open, onClose, onSaved, api, record, c
               <FormField label="Country" htmlFor="country">
                 <Input id="country" value={form.country} onChange={set('country')} />
               </FormField>
-              <FormField label="Emirate" htmlFor="emirate">
-                {isUae(form.country) ? (
+              <FormField label={region} htmlFor="emirate">
+                {(iran ? isIran : isUae)(form.country) ? (
                   <Select id="emirate" value={form.emirate} onChange={set('emirate')}>
-                    <option value="">Select emirate…</option>
-                    {(branch.emirates || []).map((x) => <option key={x} value={x}>{x}</option>)}
+                    <option value="">Select {region.toLowerCase()}…</option>
+                    {branch.regions.map((x) => <option key={x} value={x}>{x}</option>)}
                   </Select>
                 ) : (
                   <Input id="emirate" value={form.emirate} onChange={set('emirate')} placeholder="State / region" />
@@ -186,9 +188,9 @@ export default function PartyFormDialog({ open, onClose, onSaved, api, record, c
         </FormSection>
 
         <FormSection title="Tax details">
-          {uae ? (
-            <FormField label="TRN (VAT Registration No)" htmlFor="trn" hint="15 digits">
-              <Input id="trn" value={form.trn} onChange={set('trn')} inputMode="numeric" maxLength={15} />
+          {vat ? (
+            <FormField label={iran ? 'Tax No' : 'TRN (VAT Registration No)'} htmlFor="trn" hint={iran ? '5 to 20 letters, digits or dashes' : '15 digits'}>
+              <Input id="trn" value={form.trn} onChange={set('trn')} inputMode={iran ? undefined : 'numeric'} maxLength={iran ? 20 : 15} className={iran ? 'uppercase' : undefined} />
             </FormField>
           ) : (
           <>

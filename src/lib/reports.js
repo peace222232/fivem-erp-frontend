@@ -111,7 +111,7 @@ export async function incomePdf(data, f, isVat) {
   const BOTTOM = 570;
   const keys = ['branch', 'partyName', 'vesselName', 'blNo', 'invAct', 'invoiceDate', 'total', 'payment', ...(isVat ? [] : ['tds']), 'balance', 'checker', 'payType', 'payDate', 'credit'];
   const cols = keys.map((k) => INCOME_COLS.find((c) => c[0] === k));
-  const weight = { partyName: 3, vesselName: 1.9, blNo: 2.3, invAct: 1.7, payDate: 1.5, credit: 1.6, branch: 0.7, checker: 0.7, payType: 1.1 };
+  const weight = { partyName: 3, vesselName: 1.9, blNo: 2.3, invAct: 1.7, payDate: 1.5, credit: 1.6, branch: 0.7, checker: 0.7, payType: 1.1, ...(data.currency === 'IRR' ? { total: 1.8, payment: 1.8, balance: 1.8 } : {}) };
   const SHORT = { invoiceDate: 'Inv Date', total: 'Total', payment: 'Paid', tds: 'TDS', balance: 'Balance', checker: 'Chk', payDate: 'Pay Date', credit: 'Credit' };
   const totalW = cols.reduce((s, c) => s + (weight[c[0]] || 1.3), 0);
   let x = L;
@@ -145,8 +145,14 @@ export async function incomePdf(data, f, isVat) {
     doc.setFont('helvetica', bold ? 'bold' : 'normal').setFontSize(7.3);
     cols.forEach((c, i) => {
       const v = vals[i];
-      if (c[3]) doc.text(v === '' ? '' : fmtMoney(v, data.currency), pos[i].x + pos[i].w - 3, y + 10, { align: 'right' });
-      else doc.text(cellText(v, pos[i].w), pos[i].x + 3, y + 10);
+      if (c[3]) {
+        // Money is never cut: a number too wide for its column is set smaller.
+        const s = v === '' ? '' : fmtMoney(v, data.currency);
+        const need = doc.setFontSize(7.3).getTextWidth(s);
+        if (need > pos[i].w - 5) doc.setFontSize((7.3 * (pos[i].w - 5)) / need);
+        doc.text(s, pos[i].x + pos[i].w - 3, y + 10, { align: 'right' });
+        doc.setFontSize(7.3);
+      } else doc.text(cellText(v, pos[i].w), pos[i].x + 3, y + 10);
     });
     doc.setDrawColor(210).line(L, y + 14, R, y + 14);
     return y + 14;

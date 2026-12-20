@@ -71,19 +71,24 @@ export function AuthProvider({ children }) {
 export const useAuth = () => useContext(AuthContext);
 
 /**
- * The branch being worked in, with the words that differ: Mumbai bills GST in INR, Dubai bills VAT in AED.
+ * The branch being worked in, with the words that differ: Mumbai bills GST in INR, Dubai VAT in AED, Bandar Abbas VAT in IRR.
  * Screens use these instead of writing "GST" or "₹" themselves.
  */
 export function useBranch() {
   const { branch } = useContext(AuthContext);
-  const b = branch || { code: 'MUM', name: 'Mumbai', currency: 'INR', tax: 'GST', timeZone: 'Asia/Kolkata', countryCode: 'IN', banks: [], emirates: [] };
+  const b = branch || { code: 'MUM', name: 'Mumbai', currency: 'INR', tax: 'GST', timeZone: 'Asia/Kolkata', countryCode: 'IN', banks: [], regions: [] };
   const isVat = b.tax === 'VAT';
   return {
     ...b,
     isVat,
-    isUae: b.countryCode === 'AE',
+    isIran: b.countryCode === 'IR',
+    // Dubai: TRN and emirate; Bandar Abbas: Tax No and province.
+    regions: b.regions || b.emirates || [],
+    taxNoWord: b.taxNoWord || 'TRN',
+    regionWord: b.regionWord || 'Emirate',
+    decimals: b.decimals ?? 2,
+    maxRate: b.maxRate || 1000,
     taxWord: isVat ? 'VAT' : 'GST',
-    cur: b.currency, // INR / AED
-    curSymbol: b.currency === 'INR' ? '₹' : 'AED ',
+    cur: b.currency, // INR / AED / IRR
   };
 }

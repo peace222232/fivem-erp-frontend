@@ -11,7 +11,7 @@ import { useBranch } from '@/context/AuthContext';
 import http from '@/api/http';
 import { apiError, cn } from '@/lib/utils';
 import { fmtDate } from '@/lib/booking';
-import { fmtMoney } from '@/lib/invoice';
+import { fmtEx, fmtMoney } from '@/lib/invoice';
 import PageHeader from '@/components/dashboard/PageHeader';
 import SectionCard from '@/components/dashboard/SectionCard';
 import FormField from '@/components/master/FormField';
@@ -32,7 +32,7 @@ export function PartyChooser({
   inv, consignees, onChanged, locked, api = API, master = 'Consignee', bodyKey = 'consignee', onBl = inv.consignee, masterPath = '/masters/consignees',
 }) {
   const toast = useToast();
-  const { isVat } = useBranch();
+  const { isVat, taxNoWord } = useBranch();
   const [pick, setPick] = useState(inv.party || '');
   const [busy, setBusy] = useState(false);
 
@@ -64,7 +64,7 @@ export function PartyChooser({
             <>
               <div className="truncate font-medium">{inv.partyCode} · {inv.partyName}</div>
               <div className="truncate text-xs text-muted-foreground">
-                {isVat ? `TRN ${inv.partyGstin || '—'} · ${inv.partyState || '—'}` : `GSTIN ${inv.partyGstin || '—'} · ${inv.partyState || '—'} (${inv.partyStateCode || '—'})`}
+                {isVat ? `${taxNoWord} ${inv.partyGstin || '—'} · ${inv.partyState || '—'}` : `GSTIN ${inv.partyGstin || '—'} · ${inv.partyState || '—'} (${inv.partyStateCode || '—'})`}
               </div>
             </>
           ) : (
@@ -189,7 +189,7 @@ export default function ImportInvoice() {
           <p className="text-sm">
             {data.rate ? (
               <>
-                USD → {cur} <b>{data.rate.usdInr}</b> (rate of {fmtDate(data.rate.date)}){' '}
+                USD → {cur} <b>{fmtEx(data.rate.usdInr)}</b> (rate of {fmtDate(data.rate.date)}){' '}
                 {data.rate.isToday ? <Badge variant="success">Updated today</Badge> : <Badge variant="warning">Not updated today</Badge>}
               </>
             ) : (

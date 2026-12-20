@@ -165,7 +165,7 @@ function ContainerForm({ open, onClose, onSaved, api, record, depotOptions }) {
   );
 }
 
-/** Every move of one container, in Mumbai and Dubai (both branches keep one history). */
+/** Every move of one container, in every branch (all branches keep one history). */
 function HistoryDialog({ containerNo, onClose }) {
   const [state, setState] = useState({ loading: true, data: null, error: '' });
   useEffect(() => {
@@ -186,7 +186,7 @@ function HistoryDialog({ containerNo, onClose }) {
       open={Boolean(containerNo)}
       onClose={onClose}
       title={`History of ${containerNo || ''}`}
-      description={d ? `${d.size}' ${d.containerType} · every move in Mumbai and Dubai, oldest first` : undefined}
+      description={d ? `${d.size}' ${d.containerType} · every move in every branch, oldest first` : undefined}
       className="max-w-4xl"
       footer={<Button variant="outline" onClick={onClose}>Close</Button>}
     >

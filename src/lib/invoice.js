@@ -1,7 +1,7 @@
 // Export invoice helpers: the same line maths as the server (for the Edit window preview), money format,
 // amount in words, and the company details printed on the invoice.
 
-import { branchCurrencyCode } from './branch';
+import { branchCurrencyCode, plainMoney } from './branch';
 
 export const INVOICE_BASE = '/bill-process/export-invoice';
 
@@ -22,9 +22,9 @@ export const INVOICE_BANK = {
   ifsc: 'ICIC0001098',
 };
 
-/** Dubai's terms: no TDS, Dubai jurisdiction. */
-export const vatInvoiceTerms = (companyName) => [
-  `Payment should be in favour of ${companyName.replace(/\.$/, '')}. Any discrepancies in the above invoice should be brought to our notice within 3 days of receipt of the invoice, if not the same is deemed to be accepted. Subject to Dubai Jurisdiction only.`,
+/** Dubai's and Bandar Abbas's terms: no TDS, the branch's own jurisdiction. */
+export const vatInvoiceTerms = (companyName, jurisdiction = 'Dubai') => [
+  `Payment should be in favour of ${companyName.replace(/\.$/, '')}. Any discrepancies in the above invoice should be brought to our notice within 3 days of receipt of the invoice, if not the same is deemed to be accepted. Subject to ${jurisdiction} Jurisdiction only.`,
 ];
 
 export const invoiceTerms = (companyName) => [
@@ -40,15 +40,23 @@ export function round2(n) {
   return (sign * Math.round(Number(`${Math.abs(x).toFixed(10)}e2`))) / 100;
 }
 
-export function calcLine(line, gstType) {
+/** Half-up to the decimals of the branch's currency: 2, or 0 for rials. */
+export function roundTo(n, dp = 2) {
+  if (dp !== 0) return round2(n);
+  const x = Number(n) || 0;
+  return (x < 0 ? -1 : 1) * Math.round(Number(Math.abs(x).toFixed(6)));
+}
+
+/** dp: the decimals of the branch's currency. */
+export function calcLine(line, gstType, dp = 2) {
   const l = { ...line };
   const fx = l.currency === '$' ? Number(l.exRate) || 0 : 1;
-  l.amount = round2((Number(l.rate) || 0) * (Number(l.qty) || 0) * fx);
+  l.amount = roundTo((Number(l.rate) || 0) * (Number(l.qty) || 0) * fx, dp);
   const pct = Number(l.gstPercent) || 0;
   Object.assign(l, { cgstPercent: 0, cgstAmount: 0, sgstPercent: 0, sgstAmount: 0, igstPercent: 0, igstAmount: 0 });
   if (gstType === 'VAT') {
-    // Dubai: one VAT amount per line, not split.
-    l.gstAmount = l.gstManual ? round2(l.gstAmount) : round2((l.amount * pct) / 100);
+    // Dubai and Bandar Abbas: one VAT amount per line, not split.
+    l.gstAmount = roundTo(l.gstManual ? l.gstAmount : (l.amount * pct) / 100, dp);
   } else if (gstType === 'IGST') {
     l.gstAmount = l.gstManual ? round2(l.gstAmount) : round2((l.amount * pct) / 100);
     l.igstPercent = pct;
@@ -65,9 +73,17 @@ export function calcLine(line, gstType) {
   return l;
 }
 
-/** 1234567.5 → "12,34,567.50" in Mumbai (Indian grouping), "1,234,567.50" in Dubai. */
-export const fmtMoney = (n, currency = branchCurrencyCode()) =>
-  Number(n || 0).toLocaleString(currency === 'INR' ? 'en-IN' : 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+/** 1234567.5 → "12,34,567.50" in Mumbai (Indian grouping), "1,234,567.50" in Dubai; whole rials have no decimals. */
+export const fmtMoney = (n, currency = branchCurrencyCode()) => plainMoney(n, currency);
+
+/** What a payment is worth in the branch's currency. A USD payment within half a cent of the rials left pays them in full (as on the server). */
+export function paymentValue(amount, fxRate, left, dp = 2) {
+  const v = roundTo((Number(amount) || 0) * fxRate, dp);
+  return dp === 0 && fxRate !== 1 && left > 0 && Math.abs(left - v) <= fxRate * 0.005 + 1 ? left : v;
+}
+
+/** An exchange rate on screen: 85.5 and 3.6725 as they are, rial rates with commas (1,123,456.75). */
+export const fmtEx = (n) => (Number(n) >= 1000 ? Number(n).toLocaleString('en-US', { maximumFractionDigits: 4 }) : n);
 
 /** 2.5 → "2.50", 18 → "18.00" (rates as printed on the sample). */
 export const fmtPct = (n) => Number(n || 0).toFixed(2);
@@ -100,14 +116,16 @@ function wholeWords(n) {
   return parts.join(' ');
 }
 
-/** Millions / thousands (for AED). */
+/** Trillions / billions / millions / thousands (for AED and IRR). */
 function internationalWords(n) {
   if (n === 0) return 'ZERO';
   const parts = [];
-  const billion = Math.floor(n / 1e9);
+  const trillion = Math.floor(n / 1e12);
+  const billion = Math.floor((n % 1e12) / 1e9);
   const million = Math.floor((n % 1e9) / 1e6);
   const thousand = Math.floor((n % 1e6) / 1e3);
   const rest = n % 1e3;
+  if (trillion) parts.push(`${threeDigits(trillion)} TRILLION`);
   if (billion) parts.push(`${threeDigits(billion)} BILLION`);
   if (million) parts.push(`${threeDigits(million)} MILLION`);
   if (thousand) parts.push(`${threeDigits(thousand)} THOUSAND`);
@@ -123,8 +141,15 @@ export function dirhamsInWords(amount) {
   return `UAE DIRHAMS ${internationalWords(dirhams)}${fils ? ` AND ${twoDigits(fils)} FILS` : ''} ONLY`;
 }
 
+/** 1500000000 → "IRANIAN RIALS ONE BILLION FIVE HUNDRED MILLION ONLY" */
+export const rialsInWords = (amount) => `IRANIAN RIALS ${internationalWords(Math.round(Math.abs(Number(amount) || 0)))} ONLY`;
+
 /** The amount in words in the branch's currency. */
-export const amountInWords = (amount, currency = branchCurrencyCode()) => (currency === 'AED' ? dirhamsInWords(amount) : rupeesInWords(amount));
+export function amountInWords(amount, currency = branchCurrencyCode()) {
+  if (currency === 'AED') return dirhamsInWords(amount);
+  if (currency === 'IRR') return rialsInWords(amount);
+  return rupeesInWords(amount);
+}
 
 /** 368136 → "RUPEES THREE LAKH SIXTY EIGHT THOUSAND ONE HUNDRED AND THIRTY SIX ONLY" */
 export function rupeesInWords(amount) {

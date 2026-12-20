@@ -19,9 +19,16 @@ export function storeBranch(code) {
   }
 }
 
-/** Money with the branch's currency: ₹1,234.50 (Mumbai) or AED 1,234.50 (Dubai). */
+/** A number as printed in a currency: two decimals, except whole rials (no decimals). Indian grouping for INR. */
+export function plainMoney(n, currency = 'INR') {
+  const x = Number(n || 0);
+  const dp = currency === 'IRR' && Number.isInteger(x) ? 0 : 2;
+  return x.toLocaleString(currency === 'INR' ? 'en-IN' : 'en-US', { minimumFractionDigits: dp, maximumFractionDigits: dp });
+}
+
+/** Money with the branch's currency: ₹1,234.50 (Mumbai), AED 1,234.50 (Dubai) or IRR 1,234,500,000 (Bandar Abbas). */
 export function money(n, currency = 'INR') {
-  const v = Number(n || 0).toLocaleString(currency === 'INR' ? 'en-IN' : 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const v = plainMoney(n, currency);
   return currency === 'INR' ? `₹${v}` : `${currency} ${v}`;
 }
 
@@ -36,7 +43,7 @@ export const setBranchInfo = (b) => {
 };
 /** The branch's own company for printouts (Dubai), or null for Mumbai's FIVEM India letterhead. */
 export const branchCompanyInfo = () => branchCompany;
-/** INR (Mumbai) or AED (Dubai); INR before a branch is open. */
+/** INR (Mumbai), AED (Dubai) or IRR (Bandar Abbas); INR before a branch is open. */
 export const branchCurrencyCode = () => branchCurrency || 'INR';
 
 /** Today's date (YYYY-MM-DD) where the branch is: India time in Mumbai, UAE time in Dubai. */

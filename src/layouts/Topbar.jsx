@@ -8,6 +8,13 @@ import { titleForPath } from './navigation';
 import GlobalSearch from '@/components/GlobalSearch';
 import ThemeToggle from '@/components/ThemeToggle';
 
+// Each branch its own colour.
+const BRANCH_TONE = {
+  DXB: 'bg-amber-100 text-amber-900 ring-amber-300 dark:bg-amber-500/15 dark:text-amber-800 dark:ring-amber-500/40',
+  BND: 'bg-emerald-100 text-emerald-900 ring-emerald-300 dark:bg-emerald-500/15 dark:text-emerald-800 dark:ring-emerald-500/40',
+};
+const DEFAULT_TONE = 'bg-sky-100 text-sky-900 ring-sky-300 dark:bg-sky-500/15 dark:text-sky-200 dark:ring-sky-500/40';
+
 /**
  * Which branch this tab works in, always visible (so nobody enters a Dubai booking while in Mumbai), and
  * Change Branch for people who may enter more than one (like TransVision's Change Location).
@@ -17,15 +24,12 @@ function BranchSwitch() {
   const navigate = useNavigate();
   if (!branch) return null;
   const canChange = (user?.branches?.length || 0) > 1;
-  const dubai = branch.code === 'DXB';
   return (
     <div className="flex items-center gap-1.5">
       <span
         className={cn(
           'flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-bold uppercase tracking-wider ring-1',
-          dubai
-            ? 'bg-amber-100 text-amber-900 ring-amber-300 dark:bg-amber-500/15 dark:text-amber-800 dark:ring-amber-500/40'
-            : 'bg-sky-100 text-sky-900 ring-sky-300 dark:bg-sky-500/15 dark:text-sky-200 dark:ring-sky-500/40'
+          BRANCH_TONE[branch.code] || DEFAULT_TONE
         )}
         title={`You are working in ${branch.name}`}
       >

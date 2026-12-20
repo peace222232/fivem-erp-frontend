@@ -15,18 +15,23 @@ import FormField from '@/components/master/FormField';
 import RowActions from '@/components/master/RowActions';
 import ListPagination from '@/components/list/ListPagination';
 
-const RATE_RE = /^\d{1,3}(\.\d{1,4})?$/;
-const rateError = (v) => {
+const RATE_RE = /^\d{1,8}(\.\d{1,4})?$/;
+// Highest rate and an example for the branch: below 1,000 for INR and AED, much higher for rials.
+const bigRate = (b) => b.maxRate > 1000;
+const example = (b) => (bigRate(b) ? '650000' : '85.25');
+const rateError = (v, b) => {
   const s = String(v).trim();
   if (!s) return 'Enter the rate';
-  if (!RATE_RE.test(s) || Number(s) < 1) return 'A number like 85.25 (up to 4 decimals)';
+  if (!RATE_RE.test(s) || Number(s) < 1) return `A number like ${example(b)} (${bigRate(b) ? 'no commas, ' : ''}up to 4 decimals)`;
+  if (Number(s) > b.maxRate) return `Rate must be below ${b.maxRate.toLocaleString('en-US')}`;
   return '';
 };
-const fmtRate = (n) => Number(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
-const inverse = (n) => (n ? (1 / n).toFixed(6) : '');
+const fmtRate = (n) => Number(n).toLocaleString(Number(n) >= 1000 ? 'en-US' : 'en-IN', { minimumFractionDigits: Number(n) >= 1000 ? 0 : 2, maximumFractionDigits: 4 });
+const inverse = (n) => (n ? (1 / n).toFixed(n >= 1000 ? 10 : 6) : '');
 
 function EditRate({ record, onClose, onSaved }) {
-  const { cur: ccy } = useBranch(); // INR in Mumbai, AED in Dubai
+  const branch = useBranch();
+  const ccy = branch.cur; // INR in Mumbai, AED in Dubai, IRR in Bandar Abbas
   const toast = useToast();
   const [rate, setRate] = useState('');
   const [error, setError] = useState('');
@@ -41,7 +46,7 @@ function EditRate({ record, onClose, onSaved }) {
 
   const submit = async (e) => {
     e.preventDefault();
-    const err = rateError(rate);
+    const err = rateError(rate, branch);
     if (err) return setError(err);
     setBusy(true);
     try {
@@ -73,7 +78,7 @@ function EditRate({ record, onClose, onSaved }) {
     >
       <form id="rate-edit" onSubmit={submit} noValidate>
         <FormField label={`1 USD = ? ${ccy}`} htmlFor="rate-edit-input" required error={error}>
-          <Input id="rate-edit-input" value={rate} onChange={(e) => setRate(e.target.value)} inputMode="decimal" maxLength={8} autoFocus />
+          <Input id="rate-edit-input" value={rate} onChange={(e) => setRate(e.target.value)} inputMode="decimal" maxLength={bigRate(branch) ? 13 : 8} autoFocus />
         </FormField>
       </form>
     </Dialog>
@@ -82,7 +87,8 @@ function EditRate({ record, onClose, onSaved }) {
 
 export default function ExchangeRateMaster() {
   const { isAdmin, canAccounts } = useAuth();
-  const { cur: ccy } = useBranch();
+  const branch = useBranch();
+  const ccy = branch.cur;
   const toast = useToast();
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(20);
@@ -197,7 +203,7 @@ export default function ExchangeRateMaster() {
                 <Input id="rate-date" type="date" value={date} max={todayISO()} onChange={(e) => setDate(e.target.value)} />
               </FormField>
               <FormField label={`1 USD = ? ${ccy}`} htmlFor="rate-new" required className="sm:w-40">
-                <Input id="rate-new" value={rate} onChange={(e) => setRate(e.target.value)} inputMode="decimal" maxLength={8} placeholder="e.g. 85.25" />
+                <Input id="rate-new" value={rate} onChange={(e) => setRate(e.target.value)} inputMode="decimal" maxLength={bigRate(branch) ? 13 : 8} placeholder={`e.g. ${example(branch)}`} />
               </FormField>
               <Button type="submit" disabled={saving} className="sm:mt-5">
                 {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}

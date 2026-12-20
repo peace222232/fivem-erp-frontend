@@ -32,7 +32,7 @@ export function letterheadCompany(co = branchCompanyInfo()) {
   if (!co) return CRO_COMPANY;
   return {
     name: co.name,
-    addressLines: [co.address, `TRN: ${co.trn}`, `Tel: ${co.phone} | Email: ${co.email}`],
+    addressLines: [co.address, `${co.taxNoLabel || 'TRN'}: ${co.trn}`, `Tel: ${co.phone} | Email: ${co.email}`],
     lineName: co.name,
   };
 }

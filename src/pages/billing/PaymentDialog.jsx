@@ -10,7 +10,7 @@ import { useAuth, useBranch } from '@/context/AuthContext';
 import http from '@/api/http';
 import { apiError, cn } from '@/lib/utils';
 import { fmtDate, todayISO, toInputDate } from '@/lib/booking';
-import { fmtMoney, round2 } from '@/lib/invoice';
+import { fmtEx, fmtMoney, paymentValue, round2 } from '@/lib/invoice';
 import { letterheadCompany } from '@/lib/croPdf';
 
 export const PAY_TYPES = [
@@ -19,7 +19,7 @@ export const PAY_TYPES = [
   { value: 'NEFT/RTGS', label: 'NEFT / RTGS' },
   { value: 'UPI', label: 'UPI' },
 ];
-// Dubai: no UPI, and NEFT / RTGS reads "Bank transfer".
+// Dubai and Bandar Abbas: no UPI, and NEFT / RTGS reads "Bank transfer".
 const payTypesFor = (vat) => (vat ? PAY_TYPES.filter((t) => t.value !== 'UPI').map((t) => (t.value === 'NEFT/RTGS' ? { ...t, label: 'Bank transfer' } : t)) : PAY_TYPES);
 const typeLabel = (v, vat) => payTypesFor(vat).find((t) => t.value === v)?.label || v;
 
@@ -51,9 +51,9 @@ const emptyPayment = (left, exRate, currency = 'INR') => ({
 export default function PaymentDialog({ inv, open, onClose, onChanged, api = '/export-invoices' }) {
   const toast = useToast();
   const { user, isAdmin, canAccounts } = useAuth();
-  // Mumbai: INR / USD with TDS. Dubai: AED / USD, no TDS.
+  // Mumbai: INR / USD with TDS. Dubai: AED / USD, no TDS. Bandar Abbas: IRR / USD, no TDS.
   const branch = useBranch();
-  const { cur } = branch;
+  const { cur, decimals } = branch;
   const vat = branch.isVat;
   const sym = (n) => (cur === 'INR' ? `₹${fmtMoney(n)}` : `${cur} ${fmtMoney(n)}`);
   const [options, setOptions] = useState({ banks: [], branches: [], currencies: [cur, 'USD'] });
@@ -95,7 +95,7 @@ export default function PaymentDialog({ inv, open, onClose, onChanged, api = '/e
     });
   };
   const usd = pay.currency === 'USD';
-  const inInr = round2(((Number(pay.amount) || 0) + (Number(pay.tds) || 0)) * (usd ? Number(pay.fxRate) || 0 : 1));
+  const inInr = paymentValue((Number(pay.amount) || 0) + (Number(pay.tds) || 0), usd ? Number(pay.fxRate) || 0 : 1, left, decimals);
   const creditChanged = credit.credit !== inv.credit || (credit.credit === 'CREDIT' && credit.creditDate !== (toInputDate(inv.creditDate) || ''));
   const branchName = options.branches.find((b) => b.code === inv.branch)?.name;
   const chosen = payments.filter((p) => ticked.has(p._id));
@@ -118,7 +118,7 @@ export default function PaymentDialog({ inv, open, onClose, onChanged, api = '/e
     setTicked(new Set());
     if (!keepForm) {
       const nextLeft = round2(data.invoice.actualTotal - (data.invoice.payments || []).reduce((s, p) => s + p.amount + p.tds, 0));
-      setPay(emptyPayment(nextLeft, data.invoice.exRate));
+      setPay(emptyPayment(nextLeft, data.invoice.exRate, cur));
     }
     onChanged(data);
   };
@@ -173,7 +173,7 @@ export default function PaymentDialog({ inv, open, onClose, onChanged, api = '/e
           <Row label="Party Name" className="md:col-span-2"><Input value={inv.partyName} readOnly className={ro} /></Row>
           <Row label="Invoice No"><Input value={inv.invAct} readOnly className={ro} /></Row>
           <Row label="Invoice Date"><Input value={fmtDate(inv.invoiceDate)} readOnly className={ro} /></Row>
-          <Row label="EX.Rate"><Input value={inv.exRate || ''} readOnly className={ro} /></Row>
+          <Row label="EX.Rate"><Input value={fmtEx(inv.exRate) || ''} readOnly className={ro} /></Row>
           <Row label="Total Amount"><Input value={fmtMoney(inv.actualTotal)} readOnly className={cn(ro, 'font-semibold')} /></Row>
           {!vat && <Row label="TDS Amount"><Input value={fmtMoney(inv.tdsAmount)} readOnly className={ro} /></Row>}
           <Row label="Payment Amount"><Input value={fmtMoney(inv.paymentAmount)} readOnly className={ro} /></Row>
@@ -221,11 +221,11 @@ export default function PaymentDialog({ inv, open, onClose, onChanged, api = '/e
               </div>
             </Row>
             <Row label="Currency" htmlFor="pay-cur">
-              <div className="flex gap-2">
+              <div className={cn('flex gap-2', decimals === 0 && 'flex-wrap')}>
                 <Select id="pay-cur" value={pay.currency} onChange={changeCurrency} className={box}>
                   {(options.currencies || [cur, 'USD']).map((c) => <option key={c} value={c}>{c}</option>)}
                 </Select>
-                {usd && <Input aria-label="EX.Rate for this payment" title="EX.Rate for this payment" value={pay.fxRate} onChange={set('fxRate')} inputMode="decimal" className={cn(box, 'w-24')} />}
+                {usd && <Input aria-label="EX.Rate for this payment" title="EX.Rate for this payment" value={pay.fxRate} onChange={set('fxRate')} inputMode="decimal" className={cn(box, decimals === 0 ? 'w-full' : 'w-24')} />}
               </div>
             </Row>
 
@@ -333,7 +333,7 @@ export default function PaymentDialog({ inv, open, onClose, onChanged, api = '/e
                     <TD className={cn(td, 'font-mono')}>{inv.invAct}</TD>
                     <TD className={cn(td, num)}>
                       {fmtMoney(p.amount)}
-                      {p.currency === 'USD' && <div className="text-[11px] text-muted-foreground">$ {fmtMoney(p.amountFc)} @ {p.fxRate}</div>}
+                      {p.currency === 'USD' && <div className="text-[11px] text-muted-foreground">$ {fmtMoney(p.amountFc, 'USD')} @ {fmtEx(p.fxRate)}</div>}
                     </TD>
                     {!vat && <TD className={cn(td, num)}>{fmtMoney(p.tds)}</TD>}
                     <TD className={td}>{p.bankName || '—'}</TD>

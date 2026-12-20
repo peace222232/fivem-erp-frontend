@@ -67,10 +67,10 @@ export default function SelectBranch() {
               <div className="h-24 animate-pulse rounded-lg bg-muted" />
             ) : list.length === 0 ? (
               <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
-                No branch is ticked for your login. Ask Admin to tick Mumbai or Dubai for you in Employees.
+                No branch is ticked for your login. Ask Admin to tick a branch for you in Employees.
               </p>
             ) : (
-              <div role="radiogroup" aria-label="Branch" className="grid gap-3 sm:grid-cols-2">
+              <div role="radiogroup" aria-label="Branch" className={cn('grid gap-3', list.length < 3 && 'sm:grid-cols-2')}>
                 {list.map((b) => (
                   <button
                     key={b.code}

@@ -2,11 +2,12 @@ import http from '@/api/http';
 import logoUrl from '@/assets/cro-logo.png';
 import { CRO_COMPANY } from './croPdf';
 import { fmtDate } from './booking';
-import { INVOICE_BANK, invoiceTerms, vatInvoiceTerms, fmtMoney, fmtPct, amountInWords } from './invoice';
+import { INVOICE_BANK, invoiceTerms, vatInvoiceTerms, fmtEx, fmtMoney, fmtPct, amountInWords } from './invoice';
 
 /*
  * Mumbai prints FIVEM India's letterhead, GST columns and ICICI bank; Dubai (VAT invoices) prints the Dubai company
  * from the branch details (placeholders until the real ones are given), one VAT column, AED, and the Dubai bank.
+ * Bandar Abbas is the same as Dubai with its own company, IRR and wider money columns.
  */
 let LOCAL = 'INR'; // the invoice's own currency while one invoice is drawn
 
@@ -22,7 +23,7 @@ function companyFor(inv, branch) {
   }
   return {
     name: co.name,
-    addressLines: [co.address, `Tel : ${co.phone}   Email : ${co.email}`, `TRN : ${co.trn}`],
+    addressLines: [co.address, `Tel : ${co.phone}   Email : ${co.email}`, `${co.taxNoLabel || 'TRN'} : ${co.trn}`],
     bank: [['BANK NAME', co.bankName], ['A/C NAME', co.accountName], ['A/C NO', co.accountNo], ['IBAN', co.iban], ['SWIFT', co.swift]],
   };
 }
@@ -58,6 +59,14 @@ function fit(doc, s, x, y, w, size, style = 'normal', opts) {
     t = `${t.trimEnd()}...`;
   }
   doc.text(t, x, y, opts);
+}
+
+/** Money and the signing company are never cut: they are set smaller until they fit width w. */
+function fitNum(doc, s, x, y, w, size, style = 'normal', opts) {
+  font(doc, size, style);
+  const need = doc.getTextWidth(String(s ?? ''));
+  if (need > w) font(doc, Math.max((size * w) / need, 3.5), style);
+  doc.text(String(s ?? ''), x, y, opts);
 }
 
 /** "LABEL: value" with the label in bold. A value too wide is first set a little smaller (down to 6 pt), then cut. */
@@ -137,7 +146,7 @@ function headerBox(doc, inv, top) {
     [['BLNO:', inv.blNo, L, x1], ['Vessel & Voy:', `${inv.vesselName}${inv.voyage ? `-${inv.voyage}` : ''}`, x1, x2], ['Invoice No:', inv.invAct, x2, x3], ['Invoice Date :', fmtDate(inv.invoiceDate), x3, R]],
     [['POL:', inv.polName, L, x1], ['Terminal:', inv.terminal, x1, x2], ['No of PKGS:', inv.packages, x2, R]],
     [['POD:', inv.podName, L, x1], ['Wt:', inv.grossWeight, x1, x2], ['S.B. No:', '', x2, x3], ['S.B. Date:', '', x3, R]],
-    [['FPOD:', inv.fpodName, L, x1], ['CBM:', inv.measurement, x1, x2], ['EX RATE:', inv.exRate ? String(inv.exRate) : '', x2, R]],
+    [['FPOD:', inv.fpodName, L, x1], ['CBM:', inv.measurement, x1, x2], ['EX RATE:', inv.exRate ? String(fmtEx(inv.exRate)) : '', x2, R]],
     [['CARGO:', inv.cargo, L, x1], ['', '', x1, x2], ['Job No:', inv.bookingNo, x2, R]],
   ];
   for (const row of rows) {
@@ -159,7 +168,7 @@ function headerBox(doc, inv, top) {
   return y + contH;
 }
 
-function partiesBox(doc, inv, top) {
+function partiesBox(doc, inv, top, branch) {
   const xm = L + Math.round(W * 0.57);
   let y = top + 8;
   doc.rect(L, y, W, 13);
@@ -184,19 +193,20 @@ function partiesBox(doc, inv, top) {
 
   doc.rect(L, y, W, 13);
   const vat = inv.gstType === 'VAT';
-  pair(doc, vat ? 'TRN :' : 'GSTIN :', inv.partyGstin, L + 3, y + 9.5, 170, 8);
-  pair(doc, vat ? 'EMIRATE :' : 'STATE :', inv.partyState, L + 185, y + 9.5, xm - L - 188, 8);
+  pair(doc, vat ? `${(branch?.taxNoWord || 'TRN').toUpperCase()} :` : 'GSTIN :', inv.partyGstin, L + 3, y + 9.5, 170, 8);
+  pair(doc, vat ? `${(branch?.regionWord || 'Emirate').toUpperCase()} :` : 'STATE :', inv.partyState, L + 185, y + 9.5, xm - L - 188, 8);
   vline(doc, xm, y, y + 13);
   if (!vat) pair(doc, 'CODE :', inv.partyStateCode, xm + 3, y + 9.5, 80, 8);
   return y + 13;
 }
 
-/** Column layout of the charges table for CGST + SGST, IGST or (Dubai) VAT invoices. */
+/** Column layout of the charges table for CGST + SGST, IGST or (Dubai, Bandar Abbas) VAT invoices. Rials need wider columns. */
 function columns(gstType) {
   const igst = gstType === 'IGST';
   const vat = gstType === 'VAT';
+  const rial = LOCAL === 'IRR';
   const tax = vat
-    ? [{ key: 'gstPercent', head: 'Rate', group: 'VAT', w: 30, pct: true }, { key: 'gstAmount', head: 'Amount', group: 'VAT', w: 60 }]
+    ? [{ key: 'gstPercent', head: 'Rate', group: 'VAT', w: 30, pct: true }, { key: 'gstAmount', head: 'Amount', group: 'VAT', w: rial ? 66 : 60 }]
     : igst
     ? [{ key: 'igstPercent', head: 'Rate', group: 'IGST', w: 30, pct: true }, { key: 'igstAmount', head: 'Amount', group: 'IGST', w: 60 }]
     : [
@@ -211,10 +221,10 @@ function columns(gstType) {
     { key: 'sacCode', head: 'SAC CODE', w: 40, left: true },
     { key: 'qty', head: 'Qty', w: 28 },
     { key: 'cur', head: 'Rate', w: 22, left: true, joinNext: true },
-    { key: 'rate', head: '', w: 44 },
-    { key: 'amount', head: 'Taxable Value', w: 56 },
+    { key: 'rate', head: '', w: rial ? 60 : 44 },
+    { key: 'amount', head: 'Taxable Value', w: rial ? 72 : 56 },
   ];
-  const cols = [...fixed.filter((c) => !(vat && c.key === 'sacCode')), ...tax, { key: 'total', head: 'Total', w: 55 }];
+  const cols = [...fixed.filter((c) => !(vat && c.key === 'sacCode')), ...tax, { key: 'total', head: 'Total', w: rial ? 72 : 55 }];
   cols[1].w = W - cols.reduce((s, c) => s + c.w, 0);
   let x = L;
   for (const c of cols) {
@@ -259,7 +269,7 @@ function cellText(line, c, i) {
     case 'cur':
       return line.currency === '$' ? 'USD' : LOCAL;
     case 'rate':
-      return fmtMoney(line.rate);
+      return fmtMoney(line.rate, LOCAL === 'IRR' && line.currency === '$' ? 'USD' : LOCAL);
     default:
       if (c.pct) return fmtPct(line[c.key]);
       return c.key === 'sacCode' ? line.sacCode || '' : fmtMoney(line[c.key]);
@@ -272,7 +282,7 @@ function tableRow(doc, cols, line, i, y, h) {
     const s = cellText(line, c, i);
     if (c.key === 'description') wrap(doc, s, c.x + 3, y + 9, c.w - 6, 7.4, 2, 'normal', 1.1);
     else if (c.left || c.key === 'sr') fit(doc, s, c.x + 3, y + 9, c.w - 6, 7.4);
-    else fit(doc, s, c.x + c.w - 3, y + 9, c.w - 6, 7.4, 'normal', { align: 'right' });
+    else fitNum(doc, s, c.x + c.w - 3, y + 9, c.w - 6, 7.4, 'normal', { align: 'right' });
   });
 }
 
@@ -293,7 +303,7 @@ function totalRow(doc, cols, inv, y) {
   for (const c of cols) {
     if (c.key === 'amount' || c.key === 'total' || (c.group && !c.pct)) {
       vline(doc, c.x, y, y + h);
-      fit(doc, fmtMoney(sums[c.key]), c.x + c.w - 3, y + 10, c.w - 6, 7.6, 'bold', { align: 'right' });
+      fitNum(doc, fmtMoney(sums[c.key]), c.x + c.w - 3, y + 10, c.w - 6, 7.6, 'bold', { align: 'right' });
     } else if (c.group && c.pct) vline(doc, c.x, y, y + h);
   }
   return y + h;
@@ -301,7 +311,7 @@ function totalRow(doc, cols, inv, y) {
 
 const SUMMARY_H = 225;
 
-function summary(doc, inv, top, company) {
+function summary(doc, inv, top, company, branch) {
   const xs = L + 296;
   const xv = R - 75;
   let y = top;
@@ -324,7 +334,7 @@ function summary(doc, inv, top, company) {
   const rowH = 13;
   // The terms decide the height when they need more room than the totals.
   font(doc, 7.2);
-  const terms = (vat ? vatInvoiceTerms : invoiceTerms)(company.name).map((t) => doc.splitTextToSize(t, xs - L - 6));
+  const terms = (vat ? vatInvoiceTerms(company.name, branch?.name) : invoiceTerms(company.name)).map((t) => doc.splitTextToSize(t, xs - L - 6));
   const termsH = 59 + terms.reduce((h, t) => h + t.length * 9 + 1, 0);
   const blockH = Math.max(right.length * rowH + 14, termsH);
   doc.rect(L, y, W, blockH);
@@ -334,7 +344,7 @@ function summary(doc, inv, top, company) {
     if (i > 0) hline(doc, yy, xs, R);
     vline(doc, xv, yy, yy + rowH);
     fit(doc, a, xs + 3, yy + 9.5, xv - xs - 6, 7.6, bold ? 'bold' : 'normal');
-    fit(doc, b, R - 3, yy + 9.5, R - xv - 6, 7.6, bold ? 'bold' : 'normal', { align: 'right' });
+    fitNum(doc, b, R - 3, yy + 9.5, R - xv - 6, 7.6, bold ? 'bold' : 'normal', { align: 'right' });
   });
   hline(doc, y + right.length * rowH, xs, R);
   fit(doc, 'Certified that the particulars given above are true and correct', (xs + R) / 2, y + blockH - 4, R - xs - 6, 7, 'normal', { align: 'center' });
@@ -342,7 +352,11 @@ function summary(doc, inv, top, company) {
   // Left: total before tax, amount in words, terms
   font(doc, 8.5, 'bold');
   doc.text(vat ? 'TOTAL AMOUNT IN WORDS' : 'TOTAL AMOUNT BEFORE TAX', (L + xs) / 2, y + 10, { align: 'center' });
-  wrap(doc, amountInWords(inv.actualTotal, LOCAL), L + 3, y + 22, xs - L - 6, 7.4, 2);
+  // Long amounts (billions of rials) take three smaller lines instead of being cut.
+  const words = amountInWords(inv.actualTotal, LOCAL);
+  font(doc, 7.4);
+  if (doc.splitTextToSize(words, xs - L - 6).length <= 2) wrap(doc, words, L + 3, y + 22, xs - L - 6, 7.4, 2);
+  else wrap(doc, words, L + 3, y + 19, xs - L - 6, 6.2, 3);
   hline(doc, y + 38, L, xs);
   font(doc, 8, 'bold');
   doc.text('Terms and Conditions :', (L + xs) / 2, y + 47, { align: 'center' });
@@ -366,7 +380,8 @@ function summary(doc, inv, top, company) {
     pair(doc, `${a} :`, b, L + 3, y + 25 + i * 12, xs - L - 6, 7.8)
   );
   font(doc, 8.5, 'bold');
-  doc.text(`For, ${company.name}`, (xs + R) / 2, y + 11, { align: 'center' });
+  fitNum(doc, `For, ${company.name}`, (xs + R) / 2, y + 11, R - xs - 8, 8.5, 'bold', { align: 'center' });
+  font(doc, 8.5, 'bold');
   doc.text('Authorised Signatory', (xs + R) / 2, y + bankH - 6, { align: 'center' });
   y += bankH;
 
@@ -383,7 +398,7 @@ function drawInvoice(doc, inv, logo, branch) {
   font(doc, 18, 'bold');
   doc.text(inv.docTitle || 'Tax Invoice', (L + R) / 2, y + 16, { align: 'center' });
   y = headerBox(doc, inv, y + 24);
-  y = partiesBox(doc, inv, y);
+  y = partiesBox(doc, inv, y, branch);
   font(doc, 7.6);
 
   const cols = columns(inv.gstType);
@@ -423,7 +438,7 @@ function drawInvoice(doc, inv, logo, branch) {
   if (y < target) y = target;
   tableFill(doc, cols, bodyTop, y);
   y = totalRow(doc, cols, inv, y);
-  summary(doc, inv, y, company);
+  summary(doc, inv, y, company, branch);
 
   const pages = doc.getNumberOfPages();
   if (pages > 1) {
@@ -435,7 +450,7 @@ function drawInvoice(doc, inv, logo, branch) {
   }
 }
 
-/** branch: the branch details (from useBranch), for Dubai's letterhead and bank. */
+/** branch: the branch details (from useBranch), for Dubai's and Bandar Abbas's letterhead and bank. */
 export async function buildInvoicePdf(inv, branch) {
   const [{ jsPDF }, logo] = await Promise.all([import('jspdf'), loadLogo()]);
   const doc = new jsPDF({ unit: 'pt', format: 'a4', compress: true });

@@ -13,7 +13,7 @@ import { useAuth, useBranch } from '@/context/AuthContext';
 import http from '@/api/http';
 import { apiError, cn } from '@/lib/utils';
 import { fmtDate } from '@/lib/booking';
-import { calcLine, fmtMoney, INVOICE_COMPANY } from '@/lib/invoice';
+import { fmtEx, calcLine, fmtMoney, INVOICE_COMPANY } from '@/lib/invoice';
 import { downloadInvoicePdf } from '@/lib/invoicePdf';
 import PageHeader from '@/components/dashboard/PageHeader';
 import SectionCard from '@/components/dashboard/SectionCard';
@@ -38,8 +38,8 @@ export const CheckerBadge = ({ inv }) =>
 
 function LineDialog({ row, inv, onClose, onSaved, api = '/export-invoices', partyWord }) {
   const toast = useToast();
-  // Dubai invoices (gstType VAT): one VAT % typed per line (5 or 0), amounts in AED, no SAC / CGST / SGST.
-  const { cur } = useBranch();
+  // Dubai and Bandar Abbas invoices (gstType VAT): one VAT % typed per line, amounts in AED / IRR, no SAC / CGST / SGST.
+  const { cur, decimals, defaultTaxPercent, taxNoWord, regionWord } = useBranch();
   const vat = inv?.gstType === 'VAT';
   const tax = vat ? 'VAT' : 'GST';
   const [f, setF] = useState(null);
@@ -74,9 +74,10 @@ function LineDialog({ row, inv, onClose, onSaved, api = '/export-invoices', part
         gstAmount: Number(f.gstAmount) || 0,
         gstManual: gstTyped && f.gstAmount.trim() !== '',
       },
-      inv.gstType
+      inv.gstType,
+      decimals
     );
-  }, [f, gstTyped, inv.gstType]);
+  }, [f, gstTyped, inv.gstType, decimals]);
 
   if (!row || !f) return null;
   const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }));
@@ -145,8 +146,8 @@ function LineDialog({ row, inv, onClose, onSaved, api = '/export-invoices', part
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {vat ? (
             <>
-              {ro(`${partyWord || 'Client'} TRN`, inv.partyGstin || '—')}
-              {ro('Emirate', inv.partyState || '—')}
+              {ro(`${partyWord || 'Client'} ${taxNoWord}`, inv.partyGstin || '—')}
+              {ro(regionWord, inv.partyState || '—')}
             </>
           ) : (
             <>
@@ -178,13 +179,13 @@ function LineDialog({ row, inv, onClose, onSaved, api = '/export-invoices', part
         </div>
         <div className="grid grid-cols-2 gap-3 rounded-lg border p-3 sm:grid-cols-4">
           {ro(`Amount (${cur})`, fmtMoney(preview.amount))}
-          <FormField label={`${tax} %`} htmlFor="ln-gst" hint={vat ? 'Type 5 or 0' : undefined}>
+          <FormField label={`${tax} %`} htmlFor="ln-gst" hint={vat ? `Type ${defaultTaxPercent} or 0` : undefined}>
             <Input id="ln-gst" value={f.gstPercent} onChange={set('gstPercent')} inputMode="decimal" />
           </FormField>
           <FormField label={`${tax} Amount`} htmlFor="ln-gsta" hint={gstTyped ? 'Typed by hand' : 'Worked out; type to change'}>
             <Input
               id="ln-gsta"
-              value={gstTyped ? f.gstAmount : preview.gstAmount.toFixed(2)}
+              value={gstTyped ? f.gstAmount : preview.gstAmount.toFixed(decimals)}
               onChange={(e) => {
                 setGstTyped(true);
                 setF((x) => ({ ...x, gstAmount: e.target.value }));
@@ -307,7 +308,7 @@ export function InvoicePanel({ id, onChanged, onDeleted, api = '/export-invoices
   const payments = inv.payments || [];
   const paidLock = payments.length > 0;
   const igst = inv.gstType === 'IGST';
-  const vat = inv.gstType === 'VAT'; // Dubai
+  const vat = inv.gstType === 'VAT'; // Dubai, Bandar Abbas
   const PayIcon = cur === 'INR' ? IndianRupee : Banknote;
   const shown = onlyCharged ? rows.filter((r) => r.line) : rows;
 
@@ -373,7 +374,7 @@ export function InvoicePanel({ id, onChanged, onDeleted, api = '/export-invoices
           </span>
         </Info>
         <Info label={vat ? 'VAT' : 'GST'}>{vat ? `VAT (${cur})` : igst ? 'IGST (other state)' : 'CGST + SGST (Maharashtra)'}</Info>
-        <Info label="EX Rate (USD)">{inv.exRate || '—'}</Info>
+        <Info label="EX Rate (USD)">{fmtEx(inv.exRate) || '—'}</Info>
         <Info label="Total Amount">{fmtMoney(inv.totalAmount)}</Info>
         <Info label="Actual Total">
           <span className="font-semibold">{fmtMoney(inv.actualTotal)}</span>
@@ -687,7 +688,7 @@ export default function ExportInvoice() {
           <p className="text-sm">
             {data.rate ? (
               <>
-                USD → {cur} <b>{data.rate.usdInr}</b> (rate of {fmtDate(data.rate.date)}){' '}
+                USD → {cur} <b>{fmtEx(data.rate.usdInr)}</b> (rate of {fmtDate(data.rate.date)}){' '}
                 {data.rate.isToday ? <Badge variant="success">Updated today</Badge> : <Badge variant="warning">Not updated today</Badge>}
               </>
             ) : (

@@ -37,13 +37,15 @@ function useAllBranches() {
   return list;
 }
 
-/** Mumbai / Dubai labels for a login (Admin: every branch). */
+const BRANCH_VARIANT = { DXB: 'warning', BND: 'success' };
+
+/** Branch labels for a login (Admin: every branch). */
 export function BranchBadges({ user, all }) {
   const codes = user.role === 'Admin' ? all.map((b) => b.code) : user.branches || [];
   return (
     <span className="flex flex-wrap gap-1">
       {codes.map((c) => (
-        <Badge key={c} variant={c === 'DXB' ? 'warning' : 'info'}>{all.find((b) => b.code === c)?.name || c}</Badge>
+        <Badge key={c} variant={BRANCH_VARIANT[c] || 'info'}>{all.find((b) => b.code === c)?.name || c}</Badge>
       ))}
     </span>
   );

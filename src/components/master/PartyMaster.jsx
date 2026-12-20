@@ -16,13 +16,16 @@ import EmptyState from '@/components/ui/empty-state';
 
 const yn = (v) => <Badge variant={v ? 'success' : 'muted'}>{v ? 'Y' : 'N'}</Badge>;
 
-const UAE_SWAP = {
-  panNo: { key: 'trn', label: 'TRN', className: 'font-mono' },
-  pincode: { key: 'poBox', label: 'P.O. Box' },
-  state: { key: 'emirate', label: 'Emirate' },
+const VAT_DROP = new Set(['serviceTaxNo', 'stateCode', 'gstNo']);
+/** Dubai: TRN, P.O. Box and emirate instead of PAN, GST, PIN and state. Bandar Abbas: Tax No, P.O. Box and province. */
+const toVatColumns = (cols, { taxNoWord, regionWord }) => {
+  const swap = {
+    panNo: { key: 'trn', label: taxNoWord, className: 'font-mono' },
+    pincode: { key: 'poBox', label: 'P.O. Box' },
+    state: { key: 'emirate', label: regionWord },
+  };
+  return cols.filter((c) => !VAT_DROP.has(c.key)).map((c) => swap[c.key] || c);
 };
-const UAE_DROP = new Set(['serviceTaxNo', 'stateCode', 'gstNo']);
-const toUaeColumns = (cols) => cols.filter((c) => !UAE_DROP.has(c.key)).map((c) => UAE_SWAP[c.key] || c);
 
 /**
  * Generic list page for Client and Consignee masters.
@@ -30,9 +33,8 @@ const toUaeColumns = (cols) => cols.filter((c) => !UAE_DROP.has(c.key)).map((c) 
  */
 export default function PartyMaster({ config }) {
   const { label, path, codeField, nameField } = config;
-  // Dubai shows TRN, P.O. Box and emirate instead of PAN, GST, PIN and state.
-  const { isUae: uae } = useBranch();
-  const columns = uae ? toUaeColumns(config.columns) : config.columns;
+  const branch = useBranch();
+  const columns = branch.isVat ? toVatColumns(config.columns, branch) : config.columns;
   const api = useMemo(() => resource(path), [path]);
   const list = useMasterList(api);
   const { isAdmin } = useAuth();
@@ -87,7 +89,7 @@ export default function PartyMaster({ config }) {
         icon={config.isConsignee ? UserCheck : Users}
         list={list}
         onAdd={openNew}
-        searchPlaceholder={uae ? 'Search code, name, city, TRN…' : 'Search code, name, city, GST…'}
+        searchPlaceholder={`Search code, name, city, ${branch.isVat ? branch.taxNoWord : 'GST'}…`}
       >
         <Table>
           <THead>

@@ -10,7 +10,7 @@ import { useBranch } from '@/context/AuthContext';
 import http from '@/api/http';
 import { apiError, cn } from '@/lib/utils';
 import { fmtDate, todayISO } from '@/lib/booking';
-import { fmtMoney } from '@/lib/invoice';
+import { fmtEx, fmtMoney } from '@/lib/invoice';
 import { INCOME_KINDS, incomeCols, incomeExcel, incomePdf, monthStart } from '@/lib/reports';
 import PageHeader from '@/components/dashboard/PageHeader';
 import SectionCard from '@/components/dashboard/SectionCard';
@@ -223,7 +223,7 @@ function InvoiceDetail({ detail, onClose, isVat, cur }) {
             <Pair label="Client Name">{inv.partyName}</Pair>
             <Pair label="Invoice">{`${inv.invAct} · ${fmtDate(inv.invoiceDate)}`}</Pair>
             <Pair label="BL No">{inv.blNo}</Pair>
-            <Pair label="Ex. Rate">{inv.exRate ? `USD 1 = ${cur} ${inv.exRate}` : ''}</Pair>
+            <Pair label="Ex. Rate">{inv.exRate ? `USD 1 = ${cur} ${fmtEx(inv.exRate)}` : ''}</Pair>
             <Pair label="POL">{inv.polName || inv.pol}</Pair>
             <Pair label="POD">{inv.podName || inv.pod}</Pair>
             <Pair label="FPOD">{inv.fpodName}</Pair>
