@@ -13,6 +13,7 @@ import { useAuth, useBranch } from '@/context/AuthContext';
 import http from '@/api/http';
 import { apiError, cn } from '@/lib/utils';
 import { fmtDate } from '@/lib/booking';
+import { INDIA_STATES } from '@/lib/indiaStates';
 import { fmtEx, calcLine, fmtMoney } from '@/lib/invoice';
 import { downloadInvoicePdf } from '@/lib/invoicePdf';
 import PageHeader from '@/components/dashboard/PageHeader';
@@ -226,7 +227,7 @@ export function InvoicePanel({ id, onChanged, onDeleted, api = '/export-invoices
   const toast = useToast();
   const { isAdmin, canAccounts } = useAuth();
   const branch = useBranch();
-  const { cur } = branch;
+  const { cur, stateCode } = branch;
   const [view, setView] = useState(null);
   const [error, setError] = useState('');
   const [editRow, setEditRow] = useState(null);
@@ -309,6 +310,7 @@ export function InvoicePanel({ id, onChanged, onDeleted, api = '/export-invoices
   const paidLock = payments.length > 0;
   const igst = inv.gstType === 'IGST';
   const vat = inv.gstType === 'VAT'; // Dubai, Bandar Abbas
+  const homeState = INDIA_STATES.find((s) => s.code === stateCode)?.name; // Maharashtra in Mumbai, Gujarat in Mundra
   const PayIcon = cur === 'INR' ? IndianRupee : Banknote;
   const shown = onlyCharged ? rows.filter((r) => r.line) : rows;
 
@@ -373,7 +375,7 @@ export function InvoicePanel({ id, onChanged, onDeleted, api = '/export-invoices
             <CheckerBadge inv={inv} /> {inv.checked ? inv.checkedBy?.name || '' : 'Not approved'}
           </span>
         </Info>
-        <Info label={vat ? 'VAT' : 'GST'}>{vat ? `VAT (${cur})` : igst ? 'IGST (other state)' : 'CGST + SGST (Maharashtra)'}</Info>
+        <Info label={vat ? 'VAT' : 'GST'}>{vat ? `VAT (${cur})` : igst ? 'IGST (other state)' : `CGST + SGST${homeState ? ` (${homeState})` : ''}`}</Info>
         <Info label="EX Rate (USD)">{fmtEx(inv.exRate) || '—'}</Info>
         <Info label="Total Amount">{fmtMoney(inv.totalAmount)}</Info>
         <Info label="Actual Total">
