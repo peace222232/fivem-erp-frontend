@@ -164,7 +164,7 @@ export default function BookingForm() {
   // The Port of Loading decides the portal. A booking saved before this rule keeps its port.
   const polPortal = (pol && pol !== saved?.portOfLoading?.place && lists?.portal.get(pol)) || '';
   const portalNote = polPortal
-    ? `${lists.portName.get(pol)} belongs to the ${polPortal} portal. Press Change Branch, open ${polPortal} and make this booking there.`
+    ? `${lists.portName.get(pol)} belongs to the ${polPortal} portal. The ${polPortal} team must make this booking.`
     : '';
 
   /* ----- depot choices for the line being edited ----- */

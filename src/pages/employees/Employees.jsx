@@ -26,9 +26,9 @@ export const ROLES = [
 const roleOf = (r) => ROLES.find((x) => x.value === r) || ROLES[0];
 export const RoleBadge = ({ role }) => <Badge variant={roleOf(role).badge}>{role}</Badge>;
 
-const EMPTY = { name: '', email: '', role: 'Staff', isActive: true, password: '', confirm: '', branches: [] };
+const EMPTY = { name: '', email: '', role: 'Staff', isActive: true, password: '', confirm: '', portal: '' };
 
-/** Every branch, for the ticks ([{ code, name }]). */
+/** Every branch, to choose from ([{ code, name }]). */
 function useAllBranches() {
   const [list, setList] = useState([]);
   useEffect(() => {
@@ -38,6 +38,9 @@ function useAllBranches() {
 }
 
 const BRANCH_VARIANT = { DXB: 'warning', BND: 'success', MUN: 'violet' };
+
+/** Two portals ticked before each login was limited to one: Admin must choose one of them. */
+const hasTwoPortals = (u) => u.role !== 'Admin' && (u.branches?.length || 0) > 1;
 
 /** Branch labels for a login (Admin: every branch). */
 export function BranchBadges({ user, all }) {
@@ -64,8 +67,8 @@ function EmployeeForm({ open, onClose, onSaved, api, record, me, allBranches, he
     if (!open) return;
     setForm(
       record
-        ? { ...EMPTY, name: record.name, email: record.email, role: record.role, isActive: record.isActive, branches: record.branches || [] }
-        : { ...EMPTY, branches: here ? [here] : [] }
+        ? { ...EMPTY, name: record.name, email: record.email, role: record.role, isActive: record.isActive, portal: record.branches?.length === 1 ? record.branches[0] : '' }
+        : { ...EMPTY, portal: here || '' }
     );
     setErrors({});
     setServerError('');
@@ -78,7 +81,7 @@ function EmployeeForm({ open, onClose, onSaved, api, record, me, allBranches, he
     const errs = {};
     if (!form.name.trim()) errs.name = 'Name is required';
     if (!EMAIL_RE.test(form.email.trim())) errs.email = 'Enter a valid email; it is the login ID';
-    if (form.role !== 'Admin' && !form.branches.length) errs.branches = 'Tick at least one branch';
+    if (form.role !== 'Admin' && !form.portal) errs.portal = 'Choose the portal this person works in';
     if (!record) {
       if (form.password.length < 6) errs.password = 'At least 6 characters';
       else if (form.password !== form.confirm) errs.confirm = 'Passwords do not match';
@@ -89,8 +92,8 @@ function EmployeeForm({ open, onClose, onSaved, api, record, me, allBranches, he
     setBusy(true);
     setServerError('');
     try {
-      // Admin enters every branch, so their ticks are all of them.
-      const branches = form.role === 'Admin' ? allBranches.map((b) => b.code) : form.branches;
+      // Admin enters every portal; everyone else only their own.
+      const branches = form.role === 'Admin' ? allBranches.map((b) => b.code) : [form.portal];
       const body = { name: form.name, email: form.email, role: form.role, branches };
       const saved = record
         ? await api.update(record._id, { ...body, isActive: form.isActive })
@@ -139,38 +142,35 @@ function EmployeeForm({ open, onClose, onSaved, api, record, me, allBranches, he
           </Select>
         </FormField>
         <FormField
-          label="Branches"
+          label="Portal"
           required
-          error={errors.branches}
+          error={errors.portal}
           hint={
             form.role === 'Admin'
-              ? 'Admin can enter every branch.'
-              : 'The branches this person may log in to. They see only the ticked branches on the Select Branch screen.'
+              ? 'Admin can enter every portal. Give this role only to people who should see everything.'
+              : 'The portals are separate: this person can open only the one chosen here.'
           }
         >
-          <div className="flex flex-wrap gap-2">
+          <div role="radiogroup" aria-label="Portal" className="flex flex-wrap gap-2">
             {allBranches.map((b) => {
-              const on = form.role === 'Admin' || form.branches.includes(b.code);
+              const admin = form.role === 'Admin';
+              const on = admin || form.portal === b.code;
               return (
                 <label
                   key={b.code}
                   className={cn(
                     'flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm',
                     on && 'border-primary bg-primary/10',
-                    form.role === 'Admin' && 'cursor-not-allowed opacity-70'
+                    admin && 'cursor-not-allowed opacity-70'
                   )}
                 >
                   <input
-                    type="checkbox"
+                    type={admin ? 'checkbox' : 'radio'}
+                    name="emp-portal"
                     className="h-4 w-4 accent-primary"
                     checked={on}
-                    disabled={form.role === 'Admin'}
-                    onChange={(e) =>
-                      setForm((f) => ({
-                        ...f,
-                        branches: e.target.checked ? [...f.branches, b.code] : f.branches.filter((c) => c !== b.code),
-                      }))
-                    }
+                    disabled={admin}
+                    onChange={() => setForm((f) => ({ ...f, portal: b.code }))}
                   />
                   {b.name}
                 </label>
@@ -254,7 +254,7 @@ function EmployeeList({ api, me }) {
               <TH>Name</TH>
               <TH>Email (login ID)</TH>
               <TH>Role</TH>
-              <TH>Branches</TH>
+              <TH>Portal</TH>
               <TH>Login</TH>
               <TH>Added on</TH>
             </tr>
@@ -278,7 +278,10 @@ function EmployeeList({ api, me }) {
                 </TD>
                 <TD className="font-mono text-xs">{u.email}</TD>
                 <TD><RoleBadge role={u.role} /></TD>
-                <TD><BranchBadges user={u} all={allBranches} /></TD>
+                <TD>
+                  <BranchBadges user={u} all={allBranches} />
+                  {hasTwoPortals(u) && <p className="mt-1 text-xs text-red-600">More than one portal: press Edit and choose one.</p>}
+                </TD>
                 <TD>{u.isActive ? <Badge variant="success">Active</Badge> : <Badge variant="danger">Switched off</Badge>}</TD>
                 <TD className="whitespace-nowrap">{fmtDate(u.createdAt)}</TD>
               </TR>
@@ -286,7 +289,7 @@ function EmployeeList({ api, me }) {
             {!list.loading && list.data.length === 0 && (
               <tr>
                 <td colSpan={7} className="py-12 text-center text-sm text-muted-foreground">
-                  {list.search ? 'No employees match your search.' : `No one can enter ${branch?.name || 'this branch'} yet. Click Add New to create a login, or tick this branch for an existing one.`}
+                  {list.search ? 'No employees match your search.' : `No one can enter ${branch?.name || 'this branch'} yet. Click Add New to create a login.`}
                 </td>
               </tr>
             )}
