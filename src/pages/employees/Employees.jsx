@@ -37,7 +37,7 @@ function useAllBranches() {
   return list;
 }
 
-const BRANCH_VARIANT = { DXB: 'warning', BND: 'success' };
+const BRANCH_VARIANT = { DXB: 'warning', BND: 'success', MUN: 'violet' };
 
 /** Branch labels for a login (Admin: every branch). */
 export function BranchBadges({ user, all }) {

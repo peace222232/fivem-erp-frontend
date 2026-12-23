@@ -13,7 +13,7 @@ import { useAuth, useBranch } from '@/context/AuthContext';
 import http from '@/api/http';
 import { apiError, cn } from '@/lib/utils';
 import { fmtDate } from '@/lib/booking';
-import { fmtEx, calcLine, fmtMoney, INVOICE_COMPANY } from '@/lib/invoice';
+import { fmtEx, calcLine, fmtMoney } from '@/lib/invoice';
 import { downloadInvoicePdf } from '@/lib/invoicePdf';
 import PageHeader from '@/components/dashboard/PageHeader';
 import SectionCard from '@/components/dashboard/SectionCard';
@@ -39,7 +39,7 @@ export const CheckerBadge = ({ inv }) =>
 function LineDialog({ row, inv, onClose, onSaved, api = '/export-invoices', partyWord }) {
   const toast = useToast();
   // Dubai and Bandar Abbas invoices (gstType VAT): one VAT % typed per line, amounts in AED / IRR, no SAC / CGST / SGST.
-  const { cur, decimals, defaultTaxPercent, taxNoWord, regionWord } = useBranch();
+  const { cur, decimals, defaultTaxPercent, taxNoWord, regionWord, stateCode } = useBranch();
   const vat = inv?.gstType === 'VAT';
   const tax = vat ? 'VAT' : 'GST';
   const [f, setF] = useState(null);
@@ -152,7 +152,7 @@ function LineDialog({ row, inv, onClose, onSaved, api = '/export-invoices', part
           ) : (
             <>
               {ro(`${partyWord || 'Shipper'} State Code`, inv.partyStateCode || '—')}
-              {ro('Branch State Code', INVOICE_COMPANY.stateCode)}
+              {ro('Branch State Code', stateCode)}
             </>
           )}
           {ro('Units', row.charge.unit)}

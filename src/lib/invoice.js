@@ -9,12 +9,9 @@ export const INVOICE_BASE = '/bill-process/export-invoice';
  * COMPANY DETAILS ON THE INVOICE
  * Name, address, PAN and GSTIN come from the CRO/BL letterhead (src/lib/croPdf.js, CRO_COMPANY).
  * ===================================================================================== */
-export const INVOICE_COMPANY = {
-  state: 'MAHARASHTRA',
-  stateCode: '27',
-  jurisdiction: 'Mumbai',
-};
+// Mundra prints the same company with its own address and GSTIN, from the branch details (server/utils/branches.js).
 
+/** Mumbai's account; Mundra's invoices are paid into it too. */
 export const INVOICE_BANK = {
   bankName: 'ICICI BANK',
   branch: 'CHEMBUR BRANCH',
@@ -27,8 +24,8 @@ export const vatInvoiceTerms = (companyName, jurisdiction = 'Dubai') => [
   `Payment should be in favour of ${companyName.replace(/\.$/, '')}. Any discrepancies in the above invoice should be brought to our notice within 3 days of receipt of the invoice, if not the same is deemed to be accepted. Subject to ${jurisdiction} Jurisdiction only.`,
 ];
 
-export const invoiceTerms = (companyName) => [
-  `Payment should be in favour of ${companyName.replace(/\.$/, '')}. Any discrepancies in the above invoice should be brought to our notice within 3 days of receipt of the invoice, if not the same is deemed to be accepted. Subject to ${INVOICE_COMPANY.jurisdiction} Jurisdiction only. Interest @ 18% will be charged on payments received after the credit period.`,
+export const invoiceTerms = (companyName, jurisdiction = 'Mumbai') => [
+  `Payment should be in favour of ${companyName.replace(/\.$/, '')}. Any discrepancies in the above invoice should be brought to our notice within 3 days of receipt of the invoice, if not the same is deemed to be accepted. Subject to ${jurisdiction} Jurisdiction only. Interest @ 18% will be charged on payments received after the credit period.`,
   '• TDS shall be deducted, wherever applicable, as per the provisions of the Income Tax Act, 1961.',
 ];
 

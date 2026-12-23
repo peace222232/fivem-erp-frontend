@@ -8,6 +8,7 @@ const variants = {
   muted: 'bg-slate-500/15 text-slate-700 border-slate-500/30 dark:border-slate-500/40',
   warning: 'bg-amber-500/15 text-amber-700 border-amber-500/30 dark:border-amber-500/40',
   danger: 'bg-red-500/15 text-red-700 border-red-500/30 dark:border-red-500/40',
+  violet: 'bg-violet-500/15 text-violet-700 dark:text-violet-300 border-violet-500/30 dark:border-violet-500/40',
   coral: 'bg-coral-400/15 text-coral-600 border-coral-400/30 dark:border-coral-400/40',
 };
 

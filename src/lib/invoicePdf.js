@@ -1,23 +1,25 @@
 import http from '@/api/http';
 import logoUrl from '@/assets/cro-logo.png';
-import { CRO_COMPANY } from './croPdf';
+import { letterheadCompany } from './croPdf';
 import { fmtDate } from './booking';
 import { INVOICE_BANK, invoiceTerms, vatInvoiceTerms, fmtEx, fmtMoney, fmtPct, amountInWords } from './invoice';
 
 /*
  * Mumbai prints FIVEM India's letterhead, GST columns and ICICI bank; Dubai (VAT invoices) prints the Dubai company
  * from the branch details (placeholders until the real ones are given), one VAT column, AED, and the Dubai bank.
- * Bandar Abbas is the same as Dubai with its own company, IRR and wider money columns.
+ * Bandar Abbas is the same as Dubai with its own company, IRR and wider money columns. Mundra is the same as Mumbai
+ * with its Gujarat address and GSTIN.
  */
 let LOCAL = 'INR'; // the invoice's own currency while one invoice is drawn
 
 /** Letterhead and bank of the branch the invoice belongs to. */
 function companyFor(inv, branch) {
-  const co = inv.gstType === 'VAT' ? branch?.company : null;
-  if (!co) {
+  const co = branch?.company || null;
+  if (!co || co.gstin) {
+    const { name, addressLines } = letterheadCompany(co);
     return {
-      name: CRO_COMPANY.name,
-      addressLines: CRO_COMPANY.addressLines,
+      name,
+      addressLines,
       bank: [['BANK NAME', INVOICE_BANK.bankName], ['BRANCH', INVOICE_BANK.branch], ['A/C NO', INVOICE_BANK.accountNo], ['IFSC', INVOICE_BANK.ifsc]],
     };
   }
@@ -334,7 +336,7 @@ function summary(doc, inv, top, company, branch) {
   const rowH = 13;
   // The terms decide the height when they need more room than the totals.
   font(doc, 7.2);
-  const terms = (vat ? vatInvoiceTerms(company.name, branch?.name) : invoiceTerms(company.name)).map((t) => doc.splitTextToSize(t, xs - L - 6));
+  const terms = (vat ? vatInvoiceTerms(company.name, branch?.name) : invoiceTerms(company.name, branch?.name)).map((t) => doc.splitTextToSize(t, xs - L - 6));
   const termsH = 59 + terms.reduce((h, t) => h + t.length * 9 + 1, 0);
   const blockH = Math.max(right.length * rowH + 14, termsH);
   doc.rect(L, y, W, blockH);

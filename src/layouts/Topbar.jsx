@@ -12,6 +12,7 @@ import ThemeToggle from '@/components/ThemeToggle';
 const BRANCH_TONE = {
   DXB: 'bg-amber-100 text-amber-900 ring-amber-300 dark:bg-amber-500/15 dark:text-amber-800 dark:ring-amber-500/40',
   BND: 'bg-emerald-100 text-emerald-900 ring-emerald-300 dark:bg-emerald-500/15 dark:text-emerald-800 dark:ring-emerald-500/40',
+  MUN: 'bg-violet-100 text-violet-900 ring-violet-300 dark:bg-violet-500/15 dark:text-violet-200 dark:ring-violet-500/40',
 };
 const DEFAULT_TONE = 'bg-sky-100 text-sky-900 ring-sky-300 dark:bg-sky-500/15 dark:text-sky-200 dark:ring-sky-500/40';
 

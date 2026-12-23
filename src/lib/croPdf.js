@@ -24,12 +24,20 @@ export const CRO_COMPANY = {
 };
 
 /**
- * The letterhead for the branch being worked in: Mumbai prints CRO_COMPANY (FIVEM India); Dubai prints its own
+ * The letterhead for the branch being worked in: Mumbai prints CRO_COMPANY (FIVEM India); Mundra the same company with
+ * its own address and GSTIN; Dubai prints its own
  * company from the branch details (placeholders until the real details are given).
  * Import BLs pass the exporting branch's company instead (null = Mumbai's FIVEM India).
  */
 export function letterheadCompany(co = branchCompanyInfo()) {
   if (!co) return CRO_COMPANY;
+  if (co.gstin) {
+    return {
+      name: co.name,
+      addressLines: [co.address, `PAN: ${co.pan} | GSTIN: ${co.gstin}`, `CIN : ${co.cin}`, `Tel: ${co.phone} | Email: ${co.email}`],
+      lineName: co.name,
+    };
+  }
   return {
     name: co.name,
     addressLines: [co.address, `${co.taxNoLabel || 'TRN'}: ${co.trn}`, `Tel: ${co.phone} | Email: ${co.email}`],

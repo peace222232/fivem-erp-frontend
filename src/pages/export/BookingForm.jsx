@@ -38,7 +38,8 @@ const nextDraft = (line) => ({
 });
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
-function validateHeader(f) {
+/** portalNote: why this Port of Loading cannot be booked here, or ''. */
+function validateHeader(f, portalNote) {
   const e = {};
   if (!f.bookingDate) e.bookingDate = 'Booking Date is required';
   if (f.doValidity && f.bookingDate && f.doValidity < f.bookingDate) e.doValidity = 'Cannot be before the Booking Date';
@@ -46,6 +47,7 @@ function validateHeader(f) {
   if (!f.salesperson) e.salesperson = 'Choose the Salesperson';
   if (!f.rateAgreedBy) e.rateAgreedBy = 'Choose who agreed the rate';
   for (const { key, label, required } of LEGS) if (required && !f[key].place) e[key] = `${label} is required`;
+  if (portalNote) e.portOfLoading = portalNote;
   for (const [k] of FREE_DAYS) if (f[k] !== '' && !/^\d+$/.test(String(f[k]).trim())) e[k] = 'Whole number of days';
   if (f.doNo && !DO_NO_RE.test(f.doNo.trim())) e.doNo = 'Letters, digits, / and - only (max 20)';
   if (f.lines.length && !f.doNo.trim()) e.doNo = 'DO No is needed while there are container lines';
@@ -153,11 +155,19 @@ export default function BookingForm() {
       // "depotId|20|GP" → number of Available containers
       stock: new Map(options.stock.map((s) => [`${s.depot}|${s.size}|${s.type}`, s.n])),
       portName: new Map(options.ports.map((p) => [p._id, p.name])),
+      // Loading ports of another branch → that branch's portal, e.g. "Mundra"
+      portal: new Map(options.ports.filter((p) => p.portal).map((p) => [p._id, p.portal])),
     };
   }, [options]);
 
-  /* ----- depot choices for the line being edited ----- */
   const pol = form.portOfLoading.place;
+  // The Port of Loading decides the portal. A booking saved before this rule keeps its port.
+  const polPortal = (pol && pol !== saved?.portOfLoading?.place && lists?.portal.get(pol)) || '';
+  const portalNote = polPortal
+    ? `${lists.portName.get(pol)} belongs to the ${polPortal} portal. Press Change Branch, open ${polPortal} and make this booking there.`
+    : '';
+
+  /* ----- depot choices for the line being edited ----- */
   const lineOut = (l) => (l?._id && depotOut[l._id]) || 0;
   const depotChoice = useMemo(() => {
     if (!lists || !line) return { options: [], emptyText: '', warning: '' };
@@ -286,7 +296,7 @@ export default function BookingForm() {
 
   /* ----- save / leave / delete ----- */
   const save = async () => {
-    const e = validateHeader(form);
+    const e = validateHeader(form, portalNote);
     setErrors(e);
     setServerErrors([]);
     if (line && !same(line, lineBase)) {
@@ -295,7 +305,7 @@ export default function BookingForm() {
       return;
     }
     if (Object.keys(e).length) {
-      toast.error('Please fill in the highlighted fields');
+      toast.error(portalNote || 'Please fill in the highlighted fields');
       return;
     }
     setSaving(true);
@@ -464,6 +474,7 @@ export default function BookingForm() {
           </div>
           {LEGS.map(({ key, label, kind, required }) => {
             const agents = agentOptions(form[key].place);
+            const problem = (key === 'portOfLoading' && portalNote) || errors[key];
             return (
               <div key={key} className="grid grid-cols-1 items-start gap-1 rounded-md border border-transparent md:grid-cols-[10rem_1fr_1fr] md:gap-3">
                 <label htmlFor={`leg-${key}`} className="pt-2 text-xs font-medium text-foreground/80">
@@ -472,8 +483,8 @@ export default function BookingForm() {
                 <div>
                   <SearchSelect id={`leg-${key}`} value={form[key].place} onChange={(v) => setPlace(key, v)}
                     options={lists.places[kind]} placeholder={kind === 'ICD' ? 'Choose an ICD…' : 'Choose a port…'}
-                    invalid={Boolean(errors[key])} />
-                  {errors[key] && <p className="mt-1 text-xs text-red-600">{errors[key]}</p>}
+                    invalid={Boolean(problem)} />
+                  {problem && <p className="mt-1 text-xs text-red-600">{problem}</p>}
                 </div>
                 <Select
                   aria-label={`${label} agent`}
